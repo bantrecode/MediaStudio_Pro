@@ -20,8 +20,13 @@ from core.system import clean_unicode_filename
 from core.logger import get_logger
 
 
-SUPPORTED_FORMATS = ["mp4", "mov", "mkv", "avi", "mp3", "wav"]
+SUPPORTED_VIDEO_FORMATS = ["mp4", "mov", "mkv", "avi", "webm"]
+SUPPORTED_AUDIO_FORMATS = ["mp3", "m4a", "wav", "flac", "aac", "ogg", "opus"]
+SUPPORTED_FORMATS = SUPPORTED_VIDEO_FORMATS + SUPPORTED_AUDIO_FORMATS
+
 VIDEO_EXTENSIONS = {".mov", ".mp4", ".mkv", ".avi", ".webm", ".flv", ".wmv", ".m4v"}
+AUDIO_EXTENSIONS = {".mp3", ".wav", ".m4a", ".flac", ".aac", ".ogg", ".wma", ".opus"}
+ALL_MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | AUDIO_EXTENSIONS
 
 
 class ConverterEngine:
@@ -45,17 +50,21 @@ class ConverterEngine:
         return max(150, video_bitrate_kbps)
 
     @staticmethod
-    def estimate_output_size(duration: float, crf: int = 23, resolution: str = "original", is_remux: bool = False, original_size: int = 0) -> int:
+    def estimate_output_size(duration: float, crf: int = 23, resolution: str = "original", is_remux: bool = False, original_size: int = 0, is_audio: bool = False, audio_bitrate: int = 192) -> int:
         """
         Ước tính dung lượng file đầu ra (bytes) dựa trên CRF và thời lượng:
         - Remux: gần bằng dung lượng file gốc (chỉ đổi container).
-        - Re-encode: ước tính dựa trên bitrate trung bình tương ứng với CRF và độ phân giải.
+        - Re-encode video: ước tính dựa trên bitrate trung bình tương ứng với CRF và độ phân giải.
+        - Audio: tính theo (audio_bitrate * duration).
         """
         if is_remux:
             return original_size
 
         if duration <= 0:
             return 0
+
+        if is_audio:
+            return int((audio_bitrate * 1000 / 8) * duration)
 
         # Bảng bitrate ước tính trung bình (kbps) theo độ phân giải ở mức CRF 23
         base_bitrates = {
@@ -90,21 +99,40 @@ class ConverterEngine:
         crf: int = 23,
         resolution: str = "original",     # 'original', '4k', '1080p', '720p', '480p'
         gpu_pref: str = "auto",
-        duration: float = 0.0
+        duration: float = 0.0,
+        audio_bitrate: int = 192,
+        audio_sample_rate: Optional[int] = None,
+        audio_channels: Optional[int] = None
     ) -> List[str]:
         """
-        Xây dựng danh sách tham số FFmpeg tối ưu cho tác vụ chuyển đổi.
+        Xây dựng danh sách tham số FFmpeg tối ưu cho tác vụ chuyển đổi video và audio.
         """
         args = ["-i", input_path]
         target_fmt = target_format.lower()
 
-        # 1. Chế độ Tách âm thanh (MP3 / WAV)
-        if target_fmt in ["mp3", "wav"]:
-            args.extend(["-vn"])  # Loại bỏ video stream
+        # 1. Chế độ Chuyển đổi & Tách âm thanh (MP3, WAV, M4A, FLAC, AAC, OGG, OPUS)
+        if target_fmt in SUPPORTED_AUDIO_FORMATS:
+            args.extend(["-vn"])  # Loại bỏ video stream nếu file gốc là video
             if target_fmt == "mp3":
-                args.extend(["-c:a", "libmp3lame", "-b:a", "192k"])
-            else:  # wav
+                args.extend(["-c:a", "libmp3lame", "-b:a", f"{audio_bitrate}k"])
+            elif target_fmt == "wav":
                 args.extend(["-c:a", "pcm_s16le"])
+            elif target_fmt in ["m4a", "aac"]:
+                args.extend(["-c:a", "aac", "-b:a", f"{audio_bitrate}k"])
+            elif target_fmt == "flac":
+                args.extend(["-c:a", "flac"])
+            elif target_fmt == "ogg":
+                args.extend(["-c:a", "libvorbis", "-b:a", f"{audio_bitrate}k"])
+            elif target_fmt == "opus":
+                args.extend(["-c:a", "libopus", "-b:a", f"{audio_bitrate}k"])
+            else:
+                args.extend(["-c:a", "copy"])
+
+            if audio_sample_rate:
+                args.extend(["-ar", str(audio_sample_rate)])
+            if audio_channels:
+                args.extend(["-ac", str(audio_channels)])
+
             args.append(output_path)
             return args
 
@@ -215,7 +243,7 @@ class ConverterEngine:
 
         files = []
         for item in p.rglob("*"):
-            if item.is_file() and item.suffix.lower() in VIDEO_EXTENSIONS:
+            if item.is_file() and item.suffix.lower() in ALL_MEDIA_EXTENSIONS:
                 files.append(str(item.resolve()))
         return files
 

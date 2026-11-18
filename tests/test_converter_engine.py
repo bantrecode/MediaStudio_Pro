@@ -49,6 +49,38 @@ def test_build_audio_extract_args():
     assert "libmp3lame" in args
 
 
+def test_build_multi_format_audio_args():
+    # WAV Lossless
+    args_wav = ConverterEngine.build_conversion_args("input.mp4", "out.wav", target_format="wav")
+    assert "-vn" in args_wav
+    assert "pcm_s16le" in args_wav
+
+    # FLAC Lossless
+    args_flac = ConverterEngine.build_conversion_args("song.wav", "out.flac", target_format="flac")
+    assert "-vn" in args_flac
+    assert "flac" in args_flac
+
+    # M4A / AAC with 320k, 48kHz, mono
+    args_m4a = ConverterEngine.build_conversion_args(
+        "video.mov", "out.m4a", target_format="m4a",
+        audio_bitrate=320, audio_sample_rate=48000, audio_channels=1
+    )
+    assert "-vn" in args_m4a
+    assert "aac" in args_m4a
+    assert "320k" in args_m4a
+    assert "48000" in args_m4a
+    assert "1" in args_m4a
+
+    # OGG & OPUS
+    args_ogg = ConverterEngine.build_conversion_args("track.wav", "out.ogg", target_format="ogg", audio_bitrate=256)
+    assert "libvorbis" in args_ogg
+    assert "256k" in args_ogg
+
+    args_opus = ConverterEngine.build_conversion_args("track.wav", "out.opus", target_format="opus", audio_bitrate=128)
+    assert "libopus" in args_opus
+    assert "128k" in args_opus
+
+
 def test_build_zalo_preset_args():
     args = ConverterEngine.build_conversion_args(
         input_path="video.mov",

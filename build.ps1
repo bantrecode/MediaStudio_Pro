@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # All-in-One Media Studio Pro - Build Script (build.ps1)
 # Quy trình tự động tuần tự:
 # 1. Chạy Pytest toàn bộ test suite (chặn đứng nếu có test fail)
@@ -198,3 +198,4 @@ Write-Host ""
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host " [SUCCESS] QUY TRÌNH BUILD HOÀN TẤT THÀNH CÔNG!" -ForegroundColor Green
 Write-Host "============================================================" -ForegroundColor Cyan
+

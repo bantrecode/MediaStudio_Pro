@@ -176,7 +176,10 @@ class ConverterWidget(QWidget):
         lbl_fmt.setProperty("class", "label-muted")
         lbl_fmt.setStyleSheet("font-weight: 500;")
         self.cbo_format = QComboBox()
-        self.cbo_format.addItems(["MP4", "MOV", "MKV", "AVI", "MP3", "WAV"])
+        self.cbo_format.addItems([
+            "MP4", "MOV", "MKV", "AVI", "WEBM",
+            "MP3", "M4A", "WAV", "FLAC", "AAC", "OGG", "OPUS"
+        ])
         self.cbo_format.currentIndexChanged.connect(self._on_format_changed)
 
         lbl_mode = QLabel("Chế Độ Xử Lý:")
@@ -267,6 +270,44 @@ class ConverterWidget(QWidget):
 
         cfg_layout.addWidget(self.box_custom_opts)
 
+        # Hàng 2b: Tùy chỉnh Âm Thanh (Bitrate, Kênh Stereo/Mono, Tần số Hz)
+        self.box_audio_opts = QWidget()
+        box_audio_layout = QHBoxLayout(self.box_audio_opts)
+        box_audio_layout.setContentsMargins(0, 0, 0, 0)
+        box_audio_layout.setSpacing(12)
+
+        lbl_abitrate = QLabel("Chất Lượng (Bitrate):")
+        lbl_abitrate.setProperty("class", "label-muted")
+        self.cbo_abitrate = QComboBox()
+        self.cbo_abitrate.addItem("320 kbps (Cực cao - Studio / Lossy Max)", 320)
+        self.cbo_abitrate.addItem("256 kbps (Rất cao)", 256)
+        self.cbo_abitrate.addItem("192 kbps (Chuẩn cao - Khuyên dùng)", 192)
+        self.cbo_abitrate.addItem("128 kbps (Phổ thông / Tiết kiệm)", 128)
+        self.cbo_abitrate.setCurrentIndex(2)
+        self.cbo_abitrate.currentIndexChanged.connect(self._update_estimated_size)
+
+        lbl_achannels = QLabel("Kênh Âm Thanh:")
+        lbl_achannels.setProperty("class", "label-muted")
+        self.cbo_achannels = QComboBox()
+        self.cbo_achannels.addItem("Stereo (2 Kênh)", 2)
+        self.cbo_achannels.addItem("Mono (1 Kênh - Giọng nói)", 1)
+
+        lbl_asample = QLabel("Tần Số:")
+        lbl_asample.setProperty("class", "label-muted")
+        self.cbo_asample = QComboBox()
+        self.cbo_asample.addItem("Giữ nguyên gốc", 0)
+        self.cbo_asample.addItem("48,000 Hz (Chuẩn Studio)", 48000)
+        self.cbo_asample.addItem("44,100 Hz (Chuẩn CD)", 44100)
+
+        box_audio_layout.addWidget(lbl_abitrate)
+        box_audio_layout.addWidget(self.cbo_abitrate, 1)
+        box_audio_layout.addWidget(lbl_achannels)
+        box_audio_layout.addWidget(self.cbo_achannels)
+        box_audio_layout.addWidget(lbl_asample)
+        box_audio_layout.addWidget(self.cbo_asample)
+        self.box_audio_opts.setVisible(False)
+        cfg_layout.addWidget(self.box_audio_opts)
+
         # Hàng hiển thị ước tính dung lượng đầu ra
         self.lbl_estimate = QLabel("📊 Ước tính dung lượng: Chưa có file nào được chọn.")
         self.lbl_estimate.setProperty("class", "label-success")
@@ -306,8 +347,8 @@ class ConverterWidget(QWidget):
 
     def _browse_files(self):
         files, _ = QFileDialog.getOpenFileNames(
-            self, "Chọn File Media", "",
-            "Media Files (*.mov *.mp4 *.mkv *.avi *.webm *.mp3 *.wav);;All Files (*.*)"
+            self, "Chọn File Media (Video hoặc Audio)", "",
+            "Media Files (*.mov *.mp4 *.mkv *.avi *.webm *.flv *.ts *.mp3 *.wav *.m4a *.flac *.aac *.ogg *.wma *.opus);;Video Files (*.mov *.mp4 *.mkv *.avi *.webm *.flv *.ts);;Audio Files (*.mp3 *.wav *.m4a *.flac *.aac *.ogg *.wma *.opus);;All Files (*.*)"
         )
         if files:
             self._load_files_into_table(files)
@@ -364,17 +405,35 @@ class ConverterWidget(QWidget):
 
     def _on_format_changed(self):
         fmt = self.cbo_format.currentText().lower()
-        is_audio = fmt in ["mp3", "wav"]
-        self.box_custom_opts.setVisible(not is_audio and self.cbo_mode.currentData() == "reencode")
+        is_audio = fmt in ["mp3", "m4a", "wav", "flac", "aac", "ogg", "opus"]
+        mode = self.cbo_mode.currentData()
+
+        # Hiển thị / ẩn các nhóm tùy chọn theo định dạng đích
+        self.box_custom_opts.setVisible(not is_audio and mode == "reencode")
+        self.box_audio_opts.setVisible(is_audio)
+        self.cbo_presets.setVisible(not is_audio and mode == "preset")
+
+        # Đối với định dạng Lossless (WAV, FLAC), không cần chọn bitrate nén
+        if fmt in ["wav", "flac"]:
+            self.cbo_abitrate.setEnabled(False)
+        else:
+            self.cbo_abitrate.setEnabled(True)
+
         self._update_estimated_size()
 
     def _on_mode_changed(self):
         mode = self.cbo_mode.currentData()
         fmt = self.cbo_format.currentText().lower()
-        is_audio = fmt in ["mp3", "wav"]
+        is_audio = fmt in ["mp3", "m4a", "wav", "flac", "aac", "ogg", "opus"]
 
-        self.cbo_presets.setVisible(mode == "preset")
-        self.box_custom_opts.setVisible(mode == "reencode" and not is_audio)
+        if is_audio:
+            self.box_custom_opts.setVisible(False)
+            self.box_audio_opts.setVisible(True)
+            self.cbo_presets.setVisible(False)
+        else:
+            self.box_audio_opts.setVisible(False)
+            self.box_custom_opts.setVisible(mode == "reencode")
+            self.cbo_presets.setVisible(mode == "preset")
         self._update_estimated_size()
 
     def _on_crf_slider_changed(self, val: int):
@@ -399,9 +458,18 @@ class ConverterWidget(QWidget):
         total_duration = sum(f.get("duration", 0) for f in self.selected_files_info)
         mode = self.cbo_mode.currentData()
         fmt = self.cbo_format.currentText().lower()
+        is_audio = fmt in ["mp3", "m4a", "wav", "flac", "aac", "ogg", "opus"]
 
-        if fmt in ["mp3", "wav"]:
-            est_total = int(total_duration * (192 * 1000 / 8)) if fmt == "mp3" else int(total_duration * (1411 * 1000 / 8))
+        if is_audio:
+            abitrate = self.cbo_abitrate.currentData() or 192
+            if fmt == "wav":
+                # WAV PCM 16-bit 44.1kHz Stereo = 1411 kbps ~ 176.4 KB/s
+                est_total = int(total_duration * (1411 * 1000 / 8))
+            elif fmt == "flac":
+                # FLAC nén lossless xấp xỉ 55% WAV
+                est_total = int(total_duration * (780 * 1000 / 8))
+            else:
+                est_total = int(total_duration * (abitrate * 1000 / 8))
         elif mode == "remux":
             est_total = total_orig_bytes
         elif mode == "preset":
@@ -452,6 +520,9 @@ class ConverterWidget(QWidget):
         crf = self.slider_crf.value()
         resolution = self.cbo_res.currentData()
         gpu_pref = self.cbo_gpu.currentData()
+        abitrate = self.cbo_abitrate.currentData() or 192
+        achannels = self.cbo_achannels.currentData()
+        asample = self.cbo_asample.currentData() or None
 
         # Tạo Job cho từng file và đẩy vào Queue
         submitted_count = 0
@@ -482,7 +553,10 @@ class ConverterWidget(QWidget):
                     "crf": crf,
                     "resolution": resolution,
                     "gpu_pref": gpu_pref,
-                    "duration": info.get("duration", 0.0)
+                    "duration": info.get("duration", 0.0),
+                    "audio_bitrate": abitrate,
+                    "audio_channels": achannels,
+                    "audio_sample_rate": asample
                 }
             )
 

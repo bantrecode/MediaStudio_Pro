@@ -68,6 +68,9 @@ class ConverterModule(BaseModule):
         resolution = p.get("resolution", "original")
         gpu_pref = p.get("gpu_pref", "auto")
         duration = p.get("duration", 0.0)
+        audio_bitrate = p.get("audio_bitrate", 192)
+        audio_sample_rate = p.get("audio_sample_rate")
+        audio_channels = p.get("audio_channels")
 
         # Lấy lại duration từ ffprobe nếu chưa có
         if duration <= 0:
@@ -90,7 +93,10 @@ class ConverterModule(BaseModule):
             crf=crf,
             resolution=resolution,
             gpu_pref=gpu_pref,
-            duration=duration
+            duration=duration,
+            audio_bitrate=audio_bitrate,
+            audio_sample_rate=audio_sample_rate,
+            audio_channels=audio_channels
         )
 
         runner = FFmpegRunner(cmd_args=cmd_args, total_duration=duration, output_path=output_path)
