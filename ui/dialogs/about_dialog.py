@@ -31,7 +31,7 @@ class AboutDialog(QDialog):
         lbl_title = QLabel("🎬 All-in-One Media Studio")
         lbl_title.setProperty("class", "heading")
 
-        lbl_ver = QLabel("Phiên bản: 1.0.0 (Architecture Phase 0) | Chạy độc lập trên Windows 64-bit")
+        lbl_ver = QLabel("Phiên bản: 1.0.1 (Enterprise Ultra-Fast Downloader) | Chạy độc lập trên Windows 64-bit")
         lbl_ver.setProperty("class", "label-accent")
 
         layout.addWidget(lbl_title)

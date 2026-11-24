@@ -35,13 +35,32 @@ class YtDlpRunner:
         self.process: Optional[subprocess.Popen] = None
         self.is_cancelled = False
 
+    def cleanup_partial_files(self):
+        """Dọn dẹp các file rác dở dang (.part, .ytdl, .temp) trong thư mục lưu."""
+        if not self.output_dir or not os.path.isdir(self.output_dir):
+            return
+        logger = get_logger()
+        try:
+            for fname in os.listdir(self.output_dir):
+                if fname.endswith((".part", ".ytdl", ".temp")):
+                    fpath = os.path.join(self.output_dir, fname)
+                    try:
+                        if os.path.isfile(fpath):
+                            os.remove(fpath)
+                            logger.info(f"Đã dọn dẹp file tạm thừa: {fname}")
+                    except Exception as ex:
+                        logger.warning(f"Không thể xóa file tạm {fname}: {ex}")
+        except Exception as e:
+            logger.warning(f"Lỗi khi dọn dẹp file tạm trong {self.output_dir}: {e}")
+
     def cancel(self):
-        """Hủy toàn bộ cây tiến trình yt-dlp ngay lập tức."""
+        """Hủy toàn bộ cây tiến trình yt-dlp ngay lập tức và dọn dẹp file dở dang."""
         self.is_cancelled = True
         logger = get_logger()
         logger.info("Đang hủy tiến trình yt-dlp...")
         if self.process and self.process.poll() is None:
             kill_process_tree(self.process.pid)
+        self.cleanup_partial_files()
 
     def run(
         self,
@@ -142,6 +161,7 @@ class YtDlpRunner:
             stderr_thread.join(timeout=2.0)
 
         if self.is_cancelled:
+            self.cleanup_partial_files()
             return False, "Tác vụ tải đã bị hủy bởi người dùng."
 
         if self.process.returncode != 0:
@@ -149,6 +169,7 @@ class YtDlpRunner:
             logger.error(f"yt-dlp lỗi ({self.process.returncode}): {stderr_out}")
             if on_log:
                 on_log(f"[ERROR] yt-dlp: {stderr_out[-300:]}")
+            self.cleanup_partial_files()
             return False, stderr_out[-200:] if stderr_out else "Lỗi tải video."
 
         if on_progress:

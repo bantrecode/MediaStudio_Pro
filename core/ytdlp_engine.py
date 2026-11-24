@@ -28,25 +28,26 @@ class YtDlpEngine:
     def get_ydl_opts_with_bypass(proxy: str = "") -> Dict[str, Any]:
         """
         Cấu hình yt-dlp tối ưu đa nền tảng (YouTube, TikTok, Facebook, Douyin, Bilibili):
-        - Tự chọn client phù hợp (mặc định của yt-dlp)
         - Giả lập User-Agent trình duyệt hiện đại chống chặn bot
+        - Tải phân đoạn đa luồng song song (concurrent fragments = 5)
         - Hỗ trợ Deno / Node runtime cho JS challenge giải mã link YouTube
-        - Socket timeout 30s, retries 3 lần
+        - Socket timeout 30s, retries 10 lần
         """
         ffmpeg_bin = get_binary_path("ffmpeg")
         opts: Dict[str, Any] = {
             'quiet': True,
             'no_warnings': True,
             'socket_timeout': 30,
-            'retries': 3,
-            'fragment_retries': 3,
+            'retries': 10,
+            'fragment_retries': 10,
+            'concurrent_fragment_downloads': 5,
             'ffmpeg_location': ffmpeg_bin,
             'js_runtimes': {'deno': {}, 'node': {}},
             'http_headers': {
                 'User-Agent': (
                     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
                     'AppleWebKit/537.36 (KHTML, like Gecko) '
-                    'Chrome/124.0.0.0 Safari/537.36'
+                    'Chrome/131.0.0.0 Safari/537.36'
                 ),
                 'Accept-Language': 'vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7',
             }
@@ -143,8 +144,13 @@ class YtDlpEngine:
         args = [
             "--no-warnings",
             "--socket-timeout", "30",
-            "--retries", "3",
-            "--fragment-retries", "3",
+            "--retries", "10",
+            "--fragment-retries", "10",
+            "--file-access-retries", "3",
+            "--concurrent-fragments", "5",
+            "--buffer-size", "16M",
+            "--http-chunk-size", "10M",
+            "--extractor-args", "youtube:player_client=ios,android,web",
         ]
 
         if not is_playlist:
@@ -162,12 +168,21 @@ class YtDlpEngine:
         output_tmpl = os.path.join(output_dir, "%(title)s.%(ext)s")
         args.extend(["-o", output_tmpl])
 
+        # Nhận diện nền tảng đặc thù (TikTok / Douyin thường có sẵn luồng progressive MP4 sạch logo)
+        is_tiktok = any(d in url.lower() for d in ["tiktok.com", "douyin.com"])
+
         # Định dạng chất lượng đa nền tảng (hỗ trợ cả video ngang 16:9 và video dọc 9:16 TikTok/Reels)
         if audio_only:
             args.extend([
                 "-x",  # Trích xuất âm thanh
                 "--audio-format", audio_format,
                 "--audio-quality", "192K",
+            ])
+        elif is_tiktok:
+            # TikTok/Douyin: Ưu tiên tải trực tiếp luồng progressive MP4 No-Watermark không cần qua bước tách/ghép
+            args.extend([
+                "-f", "best[ext=mp4]/bestvideo+bestaudio/best",
+                "--merge-output-format", "mp4"
             ])
         else:
             if quality == "best":

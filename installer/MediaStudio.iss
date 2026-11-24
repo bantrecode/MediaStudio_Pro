@@ -3,7 +3,7 @@
 ; Cài đặt chế độ Non-Admin (%LOCALAPPDATA%\Programs\MediaStudio)
 
 #define MyAppName "MediaStudio Pro"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "MediaStudio"
 #define MyAppURL "https://github.com/MediaStudio/MediaStudio"
 #define MyAppExeName "MediaStudio.exe"

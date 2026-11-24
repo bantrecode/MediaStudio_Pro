@@ -12,6 +12,7 @@ import os
 from typing import Dict, Any, Tuple, Optional
 from PySide6.QtWidgets import QWidget
 from modules.base_module import BaseModule
+from core.system import check_disk_space
 from core.ytdlp_engine import YtDlpEngine
 from core.ytdlp_runner import YtDlpRunner
 from core.database import HistoryDB
@@ -48,6 +49,10 @@ class DownloaderModule(BaseModule):
         if not output_dir or not os.path.exists(output_dir):
             return False, f"Thư mục lưu không tồn tại: {output_dir}"
 
+        # Tiền kiểm tra dung lượng ổ đĩa tối thiểu 2GB
+        if not check_disk_space(output_dir, min_free_gb=2.0):
+            return False, "Ổ đĩa lưu không đủ dung lượng trống (yêu cầu tối thiểu 2GB để tải và xử lý video)."
+
         return True, ""
 
     def execute_job(
@@ -75,6 +80,12 @@ class DownloaderModule(BaseModule):
         title = p.get("title", "Video")
 
         log_callback(f"Bắt đầu tải link: {url}")
+
+        # Tiền kiểm tra dung lượng ổ đĩa trước khi khởi động tải
+        if not check_disk_space(output_dir, min_free_gb=2.0):
+            err_msg = "Ổ đĩa lưu không đủ dung lượng trống (yêu cầu tối thiểu 2GB để tải và xử lý video)."
+            log_callback(f"[ERROR] {err_msg}")
+            return False, "", err_msg
 
         # Xây dựng tham số CLI cho yt-dlp.exe
         cli_args = YtDlpEngine.build_cli_arguments(

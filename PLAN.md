@@ -68,6 +68,8 @@
 - [x] Tự động lưu link đã tải thành công vào SQLite history.
 - [x] Giới hạn tốc độ tải (`--limit-rate`), tự động tải phụ đề song ngữ (`vi`, `en`).
 - [x] Tích hợp dòng Disclaimer miễn trừ trách nhiệm bản quyền.
+- [x] Tăng tốc độ đột phá với tải phân đoạn song song (`--concurrent-fragments 5`), tối ưu bộ đệm `--buffer-size 16M`, `--http-chunk-size 10M`, và Multi-Client Player Fallback (`youtube:player_client=ios,android,web`).
+- [x] Cơ chế tự động dọn dẹp file tạm `.part` khi hủy tác vụ (`cleanup_partial_files`) và tiền kiểm tra dung lượng ổ đĩa (`check_disk_space`).
 - [x] Bộ unit test độc lập `tests/test_ytdlp_engine.py`.
 
 ---

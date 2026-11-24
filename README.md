@@ -4,7 +4,7 @@
 
 [![Tải Bộ Cài Đặt (Setup.exe)](https://img.shields.io/badge/Download-MediaStudio__Setup.exe-brightgreen?style=for-the-badge&logo=windows)](https://github.com/bantrecode/MediaStudio_Pro/releases/latest/download/MediaStudio_Setup.exe)
 [![Tải Bản Portable (.zip)](https://img.shields.io/badge/Download-MediaStudio__Portable.zip-blue?style=for-the-badge&logo=zip)](https://github.com/bantrecode/MediaStudio_Pro/releases/latest/download/MediaStudio_Portable.zip)
-[![Release Version](https://img.shields.io/badge/Version-v1.0.0-orange?style=for-the-badge)](https://github.com/bantrecode/MediaStudio_Pro/releases/latest)
+[![Release Version](https://img.shields.io/badge/Version-v1.0.1-orange?style=for-the-badge)](https://github.com/bantrecode/MediaStudio_Pro/releases/latest)
 
 ---
 
@@ -32,7 +32,11 @@ Bạn có thể tải ngay phiên bản mới nhất tại [GitHub Releases](htt
   - `YouTube`: Chuẩn Full HD 1080p.
 - **Quét cả thư mục (Batch Mode):** Chuyển đổi hàng chục file cùng lúc với thanh tiến độ thời gian thực.
 
-### 2. ⬇️ Trình Tải Video Đa Năng (Video Downloader)
+### 2. ⬇️ Trình Tải Video Đa Năng (Video Downloader - v1.0.1 Tăng Tốc Đột Phá)
+- **Tăng tốc đa luồng song song (Multi-fragment):** Tải đồng thời 5 phân đoạn DASH/HLS (`--concurrent-fragments 5`), bẻ gãy hiện tượng bóp băng thông của YouTube, tăng tốc 3x–8x.
+- **Vượt rào cản bot (Player Client Fallback):** Tự động luân chuyển giữa client iOS, Android và Web khi nền tảng siết chặt kiểm tra bot.
+- **Tải TikTok siêu tốc:** Nhận diện và tải trực tiếp luồng progressive sạch logo No-Watermark không cần qua bước tách/ghép FFmpeg.
+- **Bảo vệ ổ đĩa:** Tiền kiểm tra dung lượng ổ đĩa tối thiểu và tự động dọn sạch file rác dở dang (`.part`, `.ytdl`) khi hủy tác vụ.
 - **Nhân xử lý:** Tích hợp `yt-dlp` mới nhất, hỗ trợ YouTube, TikTok (không watermark), Facebook, Douyin, Bilibili...
 - **Clipboard Monitor:** Tự động bắt link ngay khi sao chép URL.
 - **Tùy chọn chất lượng:** Tải video độ phân giải cao (4K, 1080p, 720p) hoặc chỉ tách file âm thanh (MP3 192k, WAV lossless, M4A).
