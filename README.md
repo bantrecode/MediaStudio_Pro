@@ -4,7 +4,7 @@
 
 [![Tải bộ cài](https://img.shields.io/badge/Download-MediaStudio__Setup.exe-brightgreen?style=for-the-badge&logo=windows)](https://github.com/bantrecode/MediaStudio_Pro/releases/latest/download/MediaStudio_Setup.exe)
 [![Tải bản Portable](https://img.shields.io/badge/Download-MediaStudio__Portable.zip-blue?style=for-the-badge&logo=zip)](https://github.com/bantrecode/MediaStudio_Pro/releases/latest/download/MediaStudio_Portable.zip)
-[![Phiên bản](https://img.shields.io/badge/Version-v1.1.0-orange?style=for-the-badge)](https://github.com/bantrecode/MediaStudio_Pro/releases/latest)
+[![Phiên bản](https://img.shields.io/badge/Version-v1.1.1-orange?style=for-the-badge)](https://github.com/bantrecode/MediaStudio_Pro/releases/latest)
 
 ## Cài đặt
 

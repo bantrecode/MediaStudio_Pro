@@ -40,7 +40,47 @@ class DownloaderModule(BaseModule):
     def create_widget(self, parent: Optional[QWidget], bridge: Any) -> QWidget:
         return DownloaderView(bridge, parent)
 
-    def validate_params(self, params: Dict[str, Any]) -> Tuple[bool, str]:
+    @staticmethod
+    def _installed_browsers() -> list:
+        """Trình duyệt có hồ sơ trên máy. Firefox đọc được cả khi đang mở nên xếp đầu."""
+        la = os.environ.get("LOCALAPPDATA", "")
+        ap = os.environ.get("APPDATA", "")
+        probes = [
+            ("firefox", os.path.join(ap, "Mozilla", "Firefox", "Profiles")),
+            ("edge", os.path.join(la, "Microsoft", "Edge", "User Data")),
+            ("chrome", os.path.join(la, "Google", "Chrome", "User Data")),
+            ("brave", os.path.join(la, "BraveSoftware", "Brave-Browser", "User Data")),
+        ]
+        return [name for name, path in probes if path and os.path.isdir(path)]
+
+    @staticmethod
+    def _cookie_attempts(selected: str, has_cookie_file: bool) -> list:
+        """
+        Thứ tự ưu tiên ("" = không cookie):
+          - Có cookies.txt  -> chỉ dùng nó (ổn định nhất).
+          - Đã chọn trình duyệt -> trình duyệt đó, rồi không cookie, rồi các trình duyệt còn lại.
+          - Mặc định -> không cookie (nhanh, không đụng trình duyệt), lỗi đăng nhập/bot mới thử cookie.
+        """
+        if has_cookie_file:
+            return [""]
+        installed = DownloaderModule._installed_browsers()
+        selected = (selected or "").strip().lower()
+        order = []
+        if selected:
+            order.append(selected)
+        order.append("")
+        order += [b for b in installed if b != selected]
+        return order
+
+    @staticmethod
+    def _is_cookie_or_auth_error(message: str) -> bool:
+        m = (message or "").lower()
+        keys = ("cookie", "dpapi", "sign in", "log in", "login", "not a bot", "confirm your age",
+                "age-restricted", "age restricted", "private video", "members-only", "members only",
+                "authentication", "http error 403", "403: forbidden", "http error 429")
+        return any(k in m for k in keys)
+
+    def validate_params(self,params: Dict[str, Any]) -> Tuple[bool, str]:
         url = params.get("url")
         if not url or not url.strip():
             return False, "Thiếu đường dẫn URL video."
@@ -94,27 +134,40 @@ class DownloaderModule(BaseModule):
             return False, "", err_msg
 
         # Xây dựng tham số CLI cho yt-dlp.exe
-        cli_args = YtDlpEngine.build_cli_arguments(
-            url=url,
-            output_dir=output_dir,
-            quality=quality,
-            audio_only=audio_only,
-            audio_format=audio_format,
-            download_subs=download_subs,
-            is_playlist=is_playlist,
-            limit_rate=limit_rate,
-            proxy=proxy,
-            cookies_browser=cookies_browser,
-            cookies_file=cookies_file
-        )
+        def _run(browser: str):
+            cli_args = YtDlpEngine.build_cli_arguments(
+                url=url,
+                output_dir=output_dir,
+                quality=quality,
+                audio_only=audio_only,
+                audio_format=audio_format,
+                download_subs=download_subs,
+                is_playlist=is_playlist,
+                limit_rate=limit_rate,
+                proxy=proxy,
+                cookies_browser=browser,
+                cookies_file=cookies_file
+            )
+            r = YtDlpRunner(cmd_args=cli_args, output_dir=output_dir)
+            job._runner_handle = r
+            ok, msg = r.run(on_progress=progress_callback, on_log=log_callback)
+            return r, ok, msg
 
-        runner = YtDlpRunner(cmd_args=cli_args, output_dir=output_dir)
-        job._runner_handle = runner
-
-        success, message = runner.run(
-            on_progress=progress_callback,
-            on_log=log_callback
-        )
+        # Tự động chọn nguồn cookie: lần lượt thử cho tới khi tải được.
+        # Người dùng không cần đóng trình duyệt hay cấu hình gì.
+        attempts = self._cookie_attempts(cookies_browser, bool(cookies_file))
+        runner, success, message = None, False, ""
+        for i, browser in enumerate(attempts):
+            runner, success, message = _run(browser)
+            if success or cancel_event.is_set() or i == len(attempts) - 1:
+                break
+            if not self._is_cookie_or_auth_error(message):
+                break  # lỗi khác (mạng, link hỏng...) -> đổi cookie cũng vô ích
+            nxt = attempts[i + 1]
+            log_callback(
+                f"[WARN] {('Cookie ' + browser) if browser else 'Tải không cookie'} không dùng được "
+                f"-> tự thử {('cookie ' + nxt) if nxt else 'không cookie'}..."
+            )
 
         if success:
             log_callback(f"[SUCCESS] Tải hoàn tất và lưu vào thư mục: {output_dir}")
