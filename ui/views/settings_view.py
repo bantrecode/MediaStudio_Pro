@@ -30,7 +30,7 @@ class SettingsView(QWidget):
         sys_layout = QVBoxLayout(card_sys)
         sys_layout.setSpacing(10)
 
-        lbl_sys_title = QLabel("⚙️ Trạng Thái Hệ Thống & Phần Cứng")
+        lbl_sys_title = QLabel("Trạng thái hệ thống & phần cứng")
         lbl_sys_title.setProperty("class", "heading")
         sys_layout.addWidget(lbl_sys_title)
 
@@ -69,19 +69,19 @@ class SettingsView(QWidget):
         act_layout = QVBoxLayout(card_actions)
         act_layout.setSpacing(12)
 
-        lbl_act_title = QLabel("🧹 Tiện Ích & Dọn Dẹp")
+        lbl_act_title = QLabel("Tiện ích & dọn dẹp")
         lbl_act_title.setProperty("class", "heading")
         act_layout.addWidget(lbl_act_title)
 
         btn_row = QHBoxLayout()
         btn_row.setSpacing(10)
 
-        btn_open_temp = QPushButton("📂 Mở Thư Mục Tạm")
+        btn_open_temp = QPushButton("Mở thư mục tạm")
         btn_open_temp.setProperty("class", "btn-secondary")
         btn_open_temp.setCursor(Qt.PointingHandCursor)
         btn_open_temp.clicked.connect(self._open_temp_folder)
 
-        btn_clear_temp = QPushButton("🗑️ Xóa Sạch File Tạm")
+        btn_clear_temp = QPushButton("Xóa sạch file tạm")
         btn_clear_temp.setProperty("class", "btn-secondary")
         btn_clear_temp.setCursor(Qt.PointingHandCursor)
         btn_clear_temp.clicked.connect(self._clear_temp_folder)

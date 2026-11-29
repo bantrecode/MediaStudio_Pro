@@ -28,7 +28,7 @@ class BaseModule(ABC):
     @property
     @abstractmethod
     def icon(self) -> str:
-        """Biểu tượng hiển thị (vd: '🔄', '📥', '🔗', '✂️')."""
+        """Biểu tượng hiển thị (vd: '', '', '', '')."""
         pass
 
     @property

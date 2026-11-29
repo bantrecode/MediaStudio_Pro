@@ -108,7 +108,6 @@ def get_custom_bin_dir() -> Path:
         p = Path(tempfile.gettempdir()) / "MediaStudio" / "bin"
         p.mkdir(parents=True, exist_ok=True)
     return p
-    return p
 
 
 def get_binary_path(binary_name: str) -> str:
@@ -205,11 +204,19 @@ def resume_process_tree(pid: int):
         get_logger().warning(f"Lỗi khi resume_process_tree({pid}): {e}")
 
 
-def check_disk_space(target_path: str, required_bytes: int = 100 * 1024 * 1024) -> Tuple[bool, int, int]:
+def check_disk_space(
+    target_path: str,
+    required_bytes: int = 100 * 1024 * 1024,
+    min_free_gb: Optional[float] = None
+) -> Tuple[bool, int, int]:
     """
     Kiểm tra dung lượng ổ đĩa khả dụng trước khi thực thi tác vụ.
+    Hỗ trợ cả required_bytes (bytes) và min_free_gb (GB).
     Trả về: (has_enough: bool, free_bytes: int, total_bytes: int)
     """
+    if min_free_gb is not None:
+        required_bytes = int(min_free_gb * 1024 * 1024 * 1024)
+
     p = Path(target_path).resolve()
     while not p.exists() and p.parent != p:
         p = p.parent

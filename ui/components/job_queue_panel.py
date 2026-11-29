@@ -14,12 +14,26 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QProgressBar,
     QScrollArea, QFrame, QStackedWidget, QApplication, QToolTip
 )
-from PySide6.QtCore import Qt, Slot, QPoint
+from PySide6.QtCore import Qt, Slot, QPoint, QSize
+from ui.theme import ThemeManager
 from core.job_queue.job_model import Job, JobStatus
 from core.error_translator import translate_error
 from core.system import format_bytes
 from ui.bridge import JobQueueBridge
 from ui.components.empty_state import EmptyStateWidget
+
+STATUS_TEXT = {
+    JobStatus.PENDING: "Đang chờ",
+    JobStatus.RUNNING: "Đang chạy",
+    JobStatus.PAUSED: "Tạm dừng",
+    JobStatus.COMPLETED: "Hoàn tất",
+    JobStatus.FAILED: "Lỗi",
+    JobStatus.CANCELLED: "Đã hủy",
+}
+MODULE_TEXT = {
+    "downloader": "Tải video", "cutter": "Cắt video",
+    "merger": "Ghép video", "converter": "Chuyển đổi",
+}
 
 
 class JobItemWidget(QFrame):
@@ -34,6 +48,7 @@ class JobItemWidget(QFrame):
         self.setObjectName("JobItemWidget")
         self._setup_ui()
         self.update_data(job)
+        ThemeManager.get_instance().theme_changed.connect(lambda _: self._apply_icons(self.job.status == JobStatus.PAUSED))
 
     def _setup_ui(self):
         main_vbox = QVBoxLayout(self)
@@ -46,18 +61,24 @@ class JobItemWidget(QFrame):
         # 0. Nút Đổi thứ tự (Lên / Xuống)
         self.reorder_box = QVBoxLayout()
         self.reorder_box.setSpacing(1)
-        self.btn_up = QPushButton("▲")
+        self.btn_up = QPushButton()
+        self.btn_up.setProperty("class", "btn-icon")
         self.btn_up.setToolTip("Đẩy lên trên trong hàng đợi")
-        self.btn_up.setFixedSize(20, 14)
+        self.btn_up.setFixedSize(22, 14)
+        self.btn_up.setIconSize(QSize(10, 10))
         self.btn_up.setCursor(Qt.PointingHandCursor)
         self.btn_up.clicked.connect(self._handle_move_up)
 
-        self.btn_down = QPushButton("▼")
+        self.btn_down = QPushButton()
+        self.btn_down.setProperty("class", "btn-icon")
         self.btn_down.setToolTip("Đẩy xuống dưới trong hàng đợi")
-        self.btn_down.setFixedSize(20, 14)
+        self.btn_down.setFixedSize(22, 14)
+        self.btn_down.setIconSize(QSize(10, 10))
         self.btn_down.setCursor(Qt.PointingHandCursor)
         self.btn_down.clicked.connect(self._handle_move_down)
 
+        for b in (self.btn_up, self.btn_down):
+            b.setStyleSheet("min-height: 14px; min-width: 22px;")
         self.reorder_box.addWidget(self.btn_up)
         self.reorder_box.addWidget(self.btn_down)
         top_row.addLayout(self.reorder_box)
@@ -66,8 +87,8 @@ class JobItemWidget(QFrame):
         title_box = QVBoxLayout()
         title_box.setSpacing(2)
         self.lbl_name = QLabel(self.job.name)
-        self.lbl_name.setStyleSheet("font-weight: 600; font-size: 12px;")
-        self.lbl_meta = QLabel(f"Module: {self.job.module_id.upper()}")
+        self.lbl_name.setStyleSheet("font-weight: 600;")
+        self.lbl_meta = QLabel(MODULE_TEXT.get(self.job.module_id, self.job.module_id))
         self.lbl_meta.setProperty("class", "label-muted")
         title_box.addWidget(self.lbl_name)
         title_box.addWidget(self.lbl_meta)
@@ -77,52 +98,60 @@ class JobItemWidget(QFrame):
         progress_box = QVBoxLayout()
         progress_box.setSpacing(2)
         self.progress_bar = QProgressBar()
-        self.progress_bar.setFixedHeight(12)
+        self.progress_bar.setTextVisible(False)
         self.progress_bar.setValue(self.job.progress)
 
         self.lbl_stats = QLabel("Tốc độ: -- | ETA: --")
-        self.lbl_stats.setProperty("class", "label-accent")
-        self.lbl_stats.setStyleSheet("font-size: 10px;")
+        self.lbl_stats.setProperty("class", "label-muted")
+        self.lbl_stats.setStyleSheet("font-size: 11px;")
         progress_box.addWidget(self.progress_bar)
         progress_box.addWidget(self.lbl_stats)
         top_row.addLayout(progress_box, 4)
 
         # 3. Huy hiệu trạng thái
-        self.lbl_status = QLabel("PENDING")
+        self.lbl_status = QLabel("Đang chờ")
         self.lbl_status.setProperty("class", "status-badge status-queued")
         self.lbl_status.setAlignment(Qt.AlignCenter)
-        top_row.addWidget(self.lbl_status, 1)
+        self.lbl_status.setMinimumWidth(78)
+        top_row.addWidget(self.lbl_status, 0)
 
         # 4. Các nút thao tác
-        self.btn_pause = QPushButton("⏸️")
+        self.btn_pause = QPushButton()
         self.btn_pause.setToolTip("Tạm dừng / Tiếp tục")
         self.btn_pause.setFixedSize(28, 28)
+        self.btn_pause.setProperty("class", "btn-icon")
+        self.btn_pause.setIconSize(QSize(16, 16))
         self.btn_pause.setCursor(Qt.PointingHandCursor)
         self.btn_pause.clicked.connect(self._toggle_pause)
 
-        self.btn_cancel = QPushButton("⏹️")
+        self.btn_cancel = QPushButton()
         self.btn_cancel.setToolTip("Hủy tác vụ")
         self.btn_cancel.setFixedSize(28, 28)
+        self.btn_cancel.setProperty("class", "btn-icon")
+        self.btn_cancel.setIconSize(QSize(16, 16))
         self.btn_cancel.setCursor(Qt.PointingHandCursor)
         self.btn_cancel.clicked.connect(self._cancel_job)
 
-        self.btn_retry = QPushButton("🔄")
+        self.btn_retry = QPushButton()
         self.btn_retry.setToolTip("Thử lại tác vụ")
         self.btn_retry.setFixedSize(28, 28)
+        self.btn_retry.setProperty("class", "btn-icon")
+        self.btn_retry.setIconSize(QSize(16, 16))
         self.btn_retry.setCursor(Qt.PointingHandCursor)
         self.btn_retry.clicked.connect(self._retry_job)
 
-        self.btn_open = QPushButton("📂")
+        self.btn_open = QPushButton()
         self.btn_open.setToolTip("Mở thư mục chứa file kết quả")
         self.btn_open.setFixedSize(28, 28)
+        self.btn_open.setProperty("class", "btn-icon")
+        self.btn_open.setIconSize(QSize(16, 16))
         self.btn_open.setCursor(Qt.PointingHandCursor)
         self.btn_open.clicked.connect(self._open_output)
 
-        self.btn_copy_log = QPushButton("📋 Sao chép log")
+        self.btn_copy_log = QPushButton("Sao chép log")
         self.btn_copy_log.setProperty("class", "btn-secondary")
         self.btn_copy_log.setToolTip("Sao chép chi tiết log lỗi vào bộ nhớ tạm")
         self.btn_copy_log.setCursor(Qt.PointingHandCursor)
-        self.btn_copy_log.setStyleSheet("font-size: 10px; padding: 3px 8px;")
         self.btn_copy_log.clicked.connect(self._copy_log)
         self.btn_copy_log.setVisible(False)
 
@@ -140,6 +169,16 @@ class JobItemWidget(QFrame):
         self.lbl_error.setWordWrap(True)
         self.lbl_error.setVisible(False)
         main_vbox.addWidget(self.lbl_error)
+
+    def _apply_icons(self, paused: bool = False):
+        tm = ThemeManager.get_instance()
+        self.btn_up.setIcon(tm.get_svg_icon("arrow_up", size=10))
+        self.btn_down.setIcon(tm.get_svg_icon("arrow_down", size=10))
+        self.btn_pause.setIcon(tm.get_svg_icon("play" if paused else "pause", color=tm.get_tokens()["text_secondary"], size=16))
+        self.btn_cancel.setIcon(tm.get_svg_icon("stop", color=tm.get_tokens()["danger_text"], size=16))
+        self.btn_retry.setIcon(tm.get_svg_icon("refresh", color=tm.get_tokens()["text_secondary"], size=16))
+        self.btn_open.setIcon(tm.get_svg_icon("folder", color=tm.get_tokens()["text_secondary"], size=16))
+        self.btn_pause.setToolTip("Tiếp tục" if paused else "Tạm dừng")
 
     def _handle_move_up(self):
         if self.on_move_up:
@@ -177,7 +216,7 @@ class JobItemWidget(QFrame):
         self.lbl_stats.setText(stats_text)
 
         status = job.status
-        self.lbl_status.setText(status.value)
+        self.lbl_status.setText(STATUS_TEXT.get(status, status.value))
 
         status_classes = {
             JobStatus.RUNNING: "status-running",
@@ -191,6 +230,11 @@ class JobItemWidget(QFrame):
         self.lbl_status.setProperty("class", f"status-badge {cls_name}")
         self.lbl_status.style().unpolish(self.lbl_status)
         self.lbl_status.style().polish(self.lbl_status)
+        bar_state = {JobStatus.COMPLETED: "done", JobStatus.FAILED: "error", JobStatus.PAUSED: "paused"}.get(status, "")
+        self.progress_bar.setProperty("state", bar_state)
+        self.progress_bar.style().unpolish(self.progress_bar)
+        self.progress_bar.style().polish(self.progress_bar)
+        self._apply_icons(paused=(status == JobStatus.PAUSED))
 
         # Hiển thị nút Up/Down khi job đang PENDING
         is_pending = (status == JobStatus.PENDING)
@@ -200,7 +244,7 @@ class JobItemWidget(QFrame):
         # Xử lý hiển thị thông báo lỗi tiếng Việt
         if status == JobStatus.FAILED:
             vn_err = translate_error(job.error_message, job.module_id)
-            self.lbl_error.setText(f"❌ {vn_err}")
+            self.lbl_error.setText(vn_err)
             self.lbl_error.setVisible(True)
             self.btn_copy_log.setVisible(True)
         else:
@@ -210,13 +254,11 @@ class JobItemWidget(QFrame):
         # Trạng thái các nút thao tác
         if status == JobStatus.RUNNING:
             self.btn_pause.setEnabled(True)
-            self.btn_pause.setText("⏸️")
             self.btn_cancel.setEnabled(True)
             self.btn_retry.setEnabled(False)
             self.btn_open.setEnabled(False)
         elif status == JobStatus.PAUSED:
             self.btn_pause.setEnabled(True)
-            self.btn_pause.setText("▶️")
             self.btn_cancel.setEnabled(True)
             self.btn_retry.setEnabled(False)
             self.btn_open.setEnabled(False)
@@ -237,7 +279,6 @@ class JobItemWidget(QFrame):
             self.btn_open.setEnabled(False)
         else:  # PENDING
             self.btn_pause.setEnabled(True)
-            self.btn_pause.setText("⏸️")
             self.btn_cancel.setEnabled(True)
             self.btn_retry.setEnabled(False)
             self.btn_open.setEnabled(False)
@@ -269,10 +310,18 @@ class JobItemWidget(QFrame):
         self.bridge.retry_job(self.job.id)
 
     def _open_output(self):
-        if self.job.output_path and os.path.exists(self.job.output_path):
-            folder = os.path.dirname(self.job.output_path)
-            if os.name == "nt":
-                os.startfile(folder)
+        path = self.job.output_path
+        if not path or not os.path.exists(path):
+            return
+        if os.name != "nt":
+            return
+        path = os.path.normpath(path)
+        if os.path.isfile(path):
+            # Mở Explorer và chọn sáng đúng file vừa tạo
+            import subprocess
+            subprocess.Popen(["explorer", "/select,", path])
+        else:
+            os.startfile(path)
 
 
 class JobQueuePanel(QWidget):
@@ -288,18 +337,16 @@ class JobQueuePanel(QWidget):
 
     def _setup_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 6, 16, 8)
+        layout.setContentsMargins(16, 8, 16, 8)
         layout.setSpacing(6)
 
         # Header hàng đợi
         header = QHBoxLayout()
-        self.lbl_header = QLabel("⚡ Hàng Đợi Tác Vụ (0 đang chạy, 0 đang chờ)")
-        self.lbl_header.setProperty("class", "heading")
-        self.lbl_header.setStyleSheet("font-size: 12px;")
+        self.lbl_header = QLabel("Chưa có tác vụ")
+        self.lbl_header.setProperty("class", "label-muted")
 
-        self.btn_clear = QPushButton("Dọn Tác Vụ Xong")
-        self.btn_clear.setProperty("class", "btn-secondary")
-        self.btn_clear.setStyleSheet("padding: 2px 10px; font-size: 11px;")
+        self.btn_clear = QPushButton("Xóa tác vụ đã xong")
+        self.btn_clear.setProperty("class", "btn-ghost")
         self.btn_clear.setCursor(Qt.PointingHandCursor)
         self.btn_clear.clicked.connect(self._clear_finished)
 
@@ -312,16 +359,16 @@ class JobQueuePanel(QWidget):
         self.stack = QStackedWidget()
 
         self.empty_state = EmptyStateWidget(
-            icon="⚡",
-            title="Hàng đợi tác vụ đang trống",
-            subtitle="Các tác vụ chuyển đổi, cắt, ghép hoặc tải video sẽ xuất hiện ở đây khi bạn bắt đầu",
+            icon="queue",
+            title="Chưa có tác vụ nào",
+            subtitle="Tác vụ tải, cắt, ghép hoặc chuyển đổi sẽ hiện ở đây khi bạn bắt đầu.",
             action_text=""
         )
 
         # Vùng cuộn danh sách Job
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
-        self.scroll.setStyleSheet("background: transparent; border: none;")
+        self.scroll.setFrameShape(QFrame.NoFrame)
 
         self.list_container = QWidget()
         self.list_layout = QVBoxLayout(self.list_container)
@@ -418,7 +465,12 @@ class JobQueuePanel(QWidget):
         jobs = self.bridge.get_all_jobs()
         running = sum(1 for j in jobs if j.status == JobStatus.RUNNING)
         pending = sum(1 for j in jobs if j.status == JobStatus.PENDING)
-        self.lbl_header.setText(f"⚡ Hàng Đợi Tác Vụ ({running} đang chạy, {pending} đang chờ)")
+        done = sum(1 for j in jobs if j.status == JobStatus.COMPLETED)
+        failed = sum(1 for j in jobs if j.status == JobStatus.FAILED)
+        parts = [f"{running} đang chạy", f"{pending} đang chờ", f"{done} hoàn tất"]
+        if failed:
+            parts.append(f"{failed} lỗi")
+        self.lbl_header.setText("  ·  ".join(parts) if jobs else "Chưa có tác vụ")
 
     def _clear_finished(self):
         """Xóa các widget của job đã hoàn thành hoặc bị hủy và dọn trong DB."""

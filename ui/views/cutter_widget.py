@@ -32,6 +32,7 @@ from core.system import format_bytes, clean_unicode_filename
 from core.config import ConfigManager
 from core.gpu import GPUDetector
 from core.job_queue.job_model import Job
+from ui.components.page import attach_icon, make_page_header
 
 
 class CutterWidget(QWidget):
@@ -71,22 +72,17 @@ class CutterWidget(QWidget):
         outer_layout.setSpacing(0)
 
         self.content_container = QWidget()
-        self.content_container.setMaximumWidth(1100)
+        self.content_container.setMaximumWidth(960)
         self.container_layout = QVBoxLayout(self.content_container)
         self.container_layout.setContentsMargins(18, 16, 18, 16)
         self.container_layout.setSpacing(14)
 
         outer_layout.addStretch(1)
-        outer_layout.addWidget(self.content_container, 0)
+        outer_layout.addWidget(self.content_container, 1)
         outer_layout.addStretch(1)
 
         # 1. Header
-        header = QHBoxLayout()
-        lbl_title = QLabel("✂️ Cắt & Phân Đoạn Video (Video Cutter)")
-        lbl_title.setProperty("class", "heading")
-        header.addWidget(lbl_title)
-        header.addStretch()
-        self.container_layout.addLayout(header)
+        self.container_layout.addWidget(make_page_header("Cắt video", "Chọn đoạn cần giữ ngay trên trình phát, hoặc tự động chia nhỏ cho Shorts và Reels."))
 
         # Khung chứa động 1 cột vs 2 cột
         self.body_widget = QWidget()
@@ -117,9 +113,13 @@ class CutterWidget(QWidget):
         self.right_layout.setContentsMargins(0, 0, 0, 0)
         self.right_layout.setSpacing(14)
 
-        self.col2_layout.addWidget(self.left_box, 6)
-        self.col2_layout.addWidget(self.right_box, 5)
+        self.col2_layout.addWidget(self.left_box, 5)
+        self.col2_layout.addWidget(self.right_box, 4)
 
+        self.bottom_row = QWidget()
+        self.bottom_row_layout = QHBoxLayout(self.bottom_row)
+        self.bottom_row_layout.setContentsMargins(0, 0, 0, 0)
+        self.bottom_row_layout.setSpacing(14)
         self.body_layout.addWidget(self.col1_widget)
         self.body_layout.addWidget(self.col2_widget)
 
@@ -132,10 +132,11 @@ class CutterWidget(QWidget):
         # Thanh chọn file
         file_row = QHBoxLayout()
         self.txt_video_file = QLineEdit()
-        self.txt_video_file.setPlaceholderText("Kéo thả video vào đây hoặc bấm 'Chọn Video'...")
+        self.txt_video_file.setPlaceholderText("Kéo thả video vào cửa sổ hoặc bấm Chọn video")
         self.txt_video_file.setReadOnly(True)
 
-        btn_browse_video = QPushButton("📁 Chọn Video...")
+        btn_browse_video = QPushButton("Chọn video...")
+        attach_icon(btn_browse_video, "plus")
         btn_browse_video.setProperty("class", "btn-secondary")
         btn_browse_video.clicked.connect(self._browse_video)
 
@@ -145,7 +146,8 @@ class CutterWidget(QWidget):
 
         # Khung Video Widget
         self.video_widget = QVideoWidget()
-        self.video_widget.setMinimumHeight(240)
+        self.video_widget.setMinimumHeight(200)
+        self.video_widget.setMaximumHeight(360)
         self.video_widget.setStyleSheet("background-color: #000000; border-radius: 6px;")
         self.player.setVideoOutput(self.video_widget)
         player_layout.addWidget(self.video_widget)
@@ -167,25 +169,30 @@ class CutterWidget(QWidget):
         # Nút điều khiển phát & Đặt điểm cắt Start / End
         ctrl_row = QHBoxLayout()
 
-        self.btn_play = QPushButton("▶️ Phát")
+        self.btn_play = QPushButton("Phát")
+        attach_icon(self.btn_play, "play")
         self.btn_play.setProperty("class", "btn-secondary")
         self.btn_play.clicked.connect(self._toggle_playback)
 
-        self.btn_stop = QPushButton("⏹️ Dừng")
+        self.btn_stop = QPushButton("Dừng")
+        attach_icon(self.btn_stop, "stop")
         self.btn_stop.setProperty("class", "btn-secondary")
         self.btn_stop.clicked.connect(self._stop_playback)
 
-        btn_set_start = QPushButton("📍 [ Đặt Đầu")
+        btn_set_start = QPushButton("[ Đặt đầu")
+        attach_icon(btn_set_start, "mark_in")
         btn_set_start.setProperty("class", "btn-secondary")
         btn_set_start.setToolTip("Lấy vị trí hiện tại của video làm mốc bắt đầu cắt")
         btn_set_start.clicked.connect(self._set_current_as_start)
 
-        btn_set_end = QPushButton("📍 ] Đặt Cuối")
+        btn_set_end = QPushButton("] Đặt cuối")
+        attach_icon(btn_set_end, "mark_out")
         btn_set_end.setProperty("class", "btn-secondary")
         btn_set_end.setToolTip("Lấy vị trí hiện tại của video làm mốc kết thúc cắt")
         btn_set_end.clicked.connect(self._set_current_as_end)
 
-        btn_preview_cut = QPushButton("👁️ Xem Thử")
+        btn_preview_cut = QPushButton("Xem thử")
+        attach_icon(btn_preview_cut, "eye")
         btn_preview_cut.setProperty("class", "btn-secondary")
         btn_preview_cut.clicked.connect(self._preview_cut_segment)
 
@@ -215,37 +222,44 @@ class CutterWidget(QWidget):
         time_inputs_row.setSpacing(16)
 
         vbox_s = QVBoxLayout()
-        vbox_s.addWidget(QLabel("Thời điểm bắt đầu (HH:MM:SS):"))
+        vbox_s.addWidget(QLabel("Bắt đầu"))
         self.txt_start_time = QLineEdit("00:00:00")
+        self.txt_start_time.setToolTip("Định dạng giờ:phút:giây, ví dụ 00:01:30")
         self.txt_start_time.setStyleSheet("font-family: Consolas, monospace;")
         self.txt_start_time.textChanged.connect(self._update_cut_duration_label)
         vbox_s.addWidget(self.txt_start_time)
+        vbox_s.addStretch(1)
         time_inputs_row.addLayout(vbox_s)
 
         vbox_e = QVBoxLayout()
-        vbox_e.addWidget(QLabel("Thời điểm kết thúc (HH:MM:SS):"))
+        vbox_e.addWidget(QLabel("Kết thúc"))
         self.txt_end_time = QLineEdit("00:00:00")
+        self.txt_end_time.setToolTip("Định dạng giờ:phút:giây, ví dụ 00:02:45")
         self.txt_end_time.setStyleSheet("font-family: Consolas, monospace;")
         self.txt_end_time.textChanged.connect(self._update_cut_duration_label)
         vbox_e.addWidget(self.txt_end_time)
+        vbox_e.addStretch(1)
         time_inputs_row.addLayout(vbox_e)
 
         vbox_dur = QVBoxLayout()
-        vbox_dur.addWidget(QLabel("Thời lượng đoạn cắt:"))
+        vbox_dur.addWidget(QLabel("Thời lượng"))
         self.lbl_cut_dur = QLabel("00:00:00")
         self.lbl_cut_dur.setProperty("class", "label-success")
         self.lbl_cut_dur.setStyleSheet("font-family: Consolas, monospace; font-size: 14px; font-weight: bold; margin-top: 6px;")
         vbox_dur.addWidget(self.lbl_cut_dur)
+        vbox_dur.addStretch(1)
         time_inputs_row.addLayout(vbox_dur)
 
         single_layout.addLayout(time_inputs_row)
 
-        btn_add_to_multilist = QPushButton("➕ Thêm Đoạn Này Vào Danh Sách Cắt Hàng Loạt")
+        btn_add_to_multilist = QPushButton("Thêm đoạn này vào danh sách")
+        attach_icon(btn_add_to_multilist, "plus")
         btn_add_to_multilist.setProperty("class", "btn-secondary")
         btn_add_to_multilist.clicked.connect(self._add_current_cut_to_list)
         single_layout.addWidget(btn_add_to_multilist)
+        single_layout.addStretch(1)
 
-        self.tab_cut_mode.addTab(tab_single, "✂️ Cắt Một Đoạn")
+        self.tab_cut_mode.addTab(tab_single, "Cắt một đoạn")
 
         # Tab 2: Cắt nhiều đoạn & Tự động chia nhỏ (Auto-Split)
         tab_multi = QWidget()
@@ -254,7 +268,7 @@ class CutterWidget(QWidget):
 
         # Toolbar Auto-Split
         auto_split_row = QHBoxLayout()
-        auto_split_row.addWidget(QLabel("⚡ Tự động chia nhỏ:"))
+        auto_split_row.addWidget(QLabel("Mỗi phần dài"))
 
         self.cbo_preset_split = QComboBox()
         self.cbo_preset_split.addItem("60 giây (TikTok/Shorts)", 60.0)
@@ -272,12 +286,14 @@ class CutterWidget(QWidget):
         self.spin_custom_sec.setVisible(False)
         auto_split_row.addWidget(self.spin_custom_sec)
 
-        btn_run_auto_split = QPushButton("🚀 Chia Đoạn")
+        btn_run_auto_split = QPushButton("Chia đoạn")
+        attach_icon(btn_run_auto_split, "cutter")
         btn_run_auto_split.setProperty("class", "btn-secondary")
         btn_run_auto_split.clicked.connect(self._generate_auto_splits)
         auto_split_row.addWidget(btn_run_auto_split)
 
-        btn_clear_segs = QPushButton("🧹 Xóa Hết")
+        btn_clear_segs = QPushButton("Xóa hết")
+        attach_icon(btn_clear_segs, "trash")
         btn_clear_segs.setProperty("class", "btn-secondary")
         btn_clear_segs.clicked.connect(self._clear_segments)
         auto_split_row.addWidget(btn_clear_segs)
@@ -288,30 +304,30 @@ class CutterWidget(QWidget):
         # Bảng danh sách phân đoạn kèm Empty State
         self.table_segs = QTableWidget(0, 5)
         self.table_segs.setHorizontalHeaderLabels([
-            "#", "Tên Phân Đoạn", "Bắt Đầu", "Kết Thúc", "Thời Lượng"
+            "#", "Tên phân đoạn", "Bắt đầu", "Kết thúc", "Thời lượng"
         ])
         self.table_segs.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         self.table_segs.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         self.table_segs.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.table_segs.setMinimumHeight(130)
+        self.table_segs.setMinimumHeight(100)
         self.table_segs.setMaximumHeight(200)
 
         self.segs_empty_state = EmptyStateWidget(
-            icon="⚡",
-            title="Chưa có phân đoạn nào trong danh sách",
-            subtitle="Bấm 'Chia Đoạn' hoặc 'Thêm Đoạn Này' để tạo phân đoạn cắt",
+            icon="cutter",
+            title="Chưa có phân đoạn nào",
+            subtitle="Bấm Chia đoạn, hoặc Thêm đoạn này ở tab Cắt một đoạn.",
             action_text=""
         )
 
         self.segs_stack = QStackedWidget()
-        self.segs_stack.setMinimumHeight(130)
+        self.segs_stack.setMinimumHeight(100)
         self.segs_stack.setMaximumHeight(200)
         self.segs_stack.addWidget(self.segs_empty_state)
         self.segs_stack.addWidget(self.table_segs)
         self.segs_stack.setCurrentIndex(0)
 
         multi_layout.addWidget(self.segs_stack)
-        self.tab_cut_mode.addTab(tab_multi, "⚡ Tự Động Chia Nhỏ / Cắt Hàng Loạt")
+        self.tab_cut_mode.addTab(tab_multi, "Chia nhỏ / nhiều đoạn")
         seg_layout.addWidget(self.tab_cut_mode)
 
         # 4. Card Chế độ cắt & Tăng tốc
@@ -320,16 +336,17 @@ class CutterWidget(QWidget):
         mode_layout = QVBoxLayout(self.card_mode)
         mode_layout.setSpacing(10)
 
-        lbl_mode_title = QLabel("⚙️ Chế Độ Cắt & Tối Ưu")
+        lbl_mode_title = QLabel("Chế độ cắt")
         lbl_mode_title.setProperty("class", "subheading")
         mode_layout.addWidget(lbl_mode_title)
 
-        mode_btn_row = QHBoxLayout()
-        self.rad_copy = QRadioButton("⚡ Cắt Nhanh (Stream Copy) - Siêu tốc, giữ 100% chất lượng")
+        mode_btn_row = QVBoxLayout()
+        mode_btn_row.setSpacing(4)
+        self.rad_copy = QRadioButton("Cắt nhanh: không mã hóa lại, giữ nguyên chất lượng")
         self.rad_copy.setChecked(True)
         self.rad_copy.toggled.connect(self._on_cut_mode_toggled)
 
-        self.rad_reencode = QRadioButton("🎯 Cắt Chính Xác (Re-encode) - Chuẩn từng khung hình")
+        self.rad_reencode = QRadioButton("Cắt chính xác: đúng từng khung hình, mã hóa lại")
         self.rad_reencode.toggled.connect(self._on_cut_mode_toggled)
 
         mode_group = QButtonGroup(self)
@@ -341,9 +358,10 @@ class CutterWidget(QWidget):
         mode_layout.addLayout(mode_btn_row)
 
         # Cảnh báo Keyframe khi chọn Stream Copy
-        self.lbl_keyframe_warn = QLabel(CutterEngine.get_keyframe_warning())
+        self.lbl_keyframe_warn = QLabel("Cắt nhanh chỉ cắt được tại khung khóa nên điểm đầu có thể lệch 0,1 - 1 giây. "
+                                        "Chọn Cắt chính xác nếu cần đúng từng khung hình.")
         self.lbl_keyframe_warn.setProperty("class", "label-warning")
-        self.lbl_keyframe_warn.setStyleSheet("font-size: 13px; padding: 4px 0;")
+        self.lbl_keyframe_warn.setStyleSheet("font-size: 11px;")
         self.lbl_keyframe_warn.setWordWrap(True)
         mode_layout.addWidget(self.lbl_keyframe_warn)
 
@@ -358,13 +376,13 @@ class CutterWidget(QWidget):
         self.cbo_gpu = QComboBox()
         best_gpu = GPUDetector.get_best_encoder()
         gpu_name = best_gpu.get("name", "Không có GPU rời") if best_gpu else "Không có GPU rời"
-        self.cbo_gpu.addItem(f"⚡ GPU: {gpu_name}", True)
-        self.cbo_gpu.addItem("💻 Chỉ dùng CPU (libx264)", False)
+        self.cbo_gpu.addItem(f"GPU: {gpu_name}", True)
+        self.cbo_gpu.addItem("Chỉ dùng CPU (libx264)", False)
         vbox_gpu.addWidget(self.cbo_gpu)
         reenc_layout.addLayout(vbox_gpu)
 
         vbox_crf = QVBoxLayout()
-        self.lbl_crf_val = QLabel("Chất lượng CRF: 23 (Cân bằng tốt)")
+        self.lbl_crf_val = QLabel("Chất lượng CRF: 23 (cân bằng tốt)")
         self.slider_crf = QSlider(Qt.Horizontal)
         self.slider_crf.setRange(18, 30)
         self.slider_crf.setValue(23)
@@ -383,31 +401,31 @@ class CutterWidget(QWidget):
         out_layout.setSpacing(10)
 
         out_row = QHBoxLayout()
-        lbl_out = QLabel("Lưu file vào:")
+        lbl_out = QLabel("Lưu vào:")
         self.txt_out_dir = QLineEdit()
         default_dir = self.config_mgr.get("download_dir", str(Path.home() / "Downloads"))
         self.txt_out_dir.setText(default_dir)
 
-        btn_browse_out = QPushButton("📁 Chọn Thư Mục...")
+        btn_browse_out = QPushButton("Chọn...")
+        attach_icon(btn_browse_out, "folder")
         btn_browse_out.setProperty("class", "btn-secondary")
         btn_browse_out.clicked.connect(self._browse_output_dir)
 
-        out_row.addWidget(lbl_out)
-        out_row.addWidget(self.txt_out_dir)
+        out_layout.addWidget(lbl_out)
+        out_row.addWidget(self.txt_out_dir, 1)
         out_row.addWidget(btn_browse_out)
         out_layout.addLayout(out_row)
 
         name_row = QHBoxLayout()
-        lbl_name = QLabel("Tên phim / Mẫu tên file:")
+        lbl_name = QLabel("Tên file:")
         self.txt_movie_name = QLineEdit("video_cut")
         name_row.addWidget(lbl_name)
         name_row.addWidget(self.txt_movie_name)
         out_layout.addLayout(name_row)
 
-        self.btn_submit = QPushButton("🚀 Bắt Đầu Cắt Video (Thêm vào Hàng Đợi)")
+        self.btn_submit = QPushButton("Bắt đầu cắt video")
         self.btn_submit.setProperty("class", "btn-primary")
-        self.btn_submit.setMinimumHeight(44)
-        self.btn_submit.setStyleSheet("font-size: 15px; font-weight: bold;")
+        self.btn_submit.setMinimumHeight(40)
         self.btn_submit.clicked.connect(self._submit_to_queue)
         out_layout.addWidget(self.btn_submit)
 
@@ -432,28 +450,33 @@ class CutterWidget(QWidget):
             self.col1_widget.setVisible(False)
             self.col2_widget.setVisible(True)
             self.content_container.setMaximumWidth(1500)
+            self.video_widget.setMaximumHeight(16777215)
+            self.video_widget.setMinimumHeight(260)
 
-            self.left_layout.addWidget(self.card_player)
-            self.left_layout.addStretch()
+            self.left_layout.addWidget(self.card_player, 1)
 
             self.right_layout.addWidget(self.card_segments)
             self.right_layout.addWidget(self.card_mode)
             self.right_layout.addWidget(self.card_out)
+            self.right_layout.addStretch(1)
         else:
             self.col2_widget.setVisible(False)
             self.col1_widget.setVisible(True)
-            self.content_container.setMaximumWidth(1100)
+            self.content_container.setMaximumWidth(960)
+            self.video_widget.setMinimumHeight(160)
+            self.video_widget.setMaximumHeight(230)
 
             self.col1_layout.addWidget(self.card_player)
             self.col1_layout.addWidget(self.card_segments)
-            self.col1_layout.addWidget(self.card_mode)
-            self.col1_layout.addWidget(self.card_out)
+            self.bottom_row_layout.addWidget(self.card_mode, 5)
+            self.bottom_row_layout.addWidget(self.card_out, 6)
+            self.col1_layout.addWidget(self.bottom_row)
 
     def resizeEvent(self, event):
         """Lắng nghe sự kiện co giãn cửa sổ để tự động chuyển bố cục 1 cột <-> 2 cột."""
         super().resizeEvent(event)
         w = event.size().width()
-        self._apply_columns_mode(w >= 1200)
+        self._apply_columns_mode(w >= 1300)
 
     # ==========================
     # Player & Media Signals
@@ -467,14 +490,14 @@ class CutterWidget(QWidget):
             return
         if self.player.playbackState() == QMediaPlayer.PlayingState:
             self.player.pause()
-            self.btn_play.setText("▶️ Phát")
+            self.btn_play.setText("Phát")
         else:
             self.player.play()
-            self.btn_play.setText("⏸️ Tạm Dừng")
+            self.btn_play.setText("Tạm Dừng")
 
     def _stop_playback(self):
         self.player.stop()
-        self.btn_play.setText("▶️ Phát")
+        self.btn_play.setText("Phát")
 
     def _on_player_position_changed(self, pos_ms: int):
         if self.current_duration > 0 and not self.slider_seek.isSliderDown():
@@ -517,7 +540,7 @@ class CutterWidget(QWidget):
         s = CutterEngine.parse_time_to_seconds(self.txt_start_time.text())
         self.player.setPosition(int(s * 1000.0))
         self.player.play()
-        self.btn_play.setText("⏸️ Tạm Dừng")
+        self.btn_play.setText("Tạm Dừng")
 
     # ==========================
     # Drag & Drop & Browse
@@ -695,7 +718,7 @@ class CutterWidget(QWidget):
 
             job = Job(
                 module_id="cutter",
-                name=f"Cắt: {movie_title} [{CutterEngine.format_seconds_to_time(s)} ➔ {CutterEngine.format_seconds_to_time(e)}]",
+                name=f"Cắt: {movie_title} [{CutterEngine.format_seconds_to_time(s)} → {CutterEngine.format_seconds_to_time(e)}]",
                 output_path=out_file_path,
                 params={
                     "input_path": self.current_video_path,
@@ -724,7 +747,7 @@ class CutterWidget(QWidget):
 
                 job = Job(
                     module_id="cutter",
-                    name=f"Cắt {movie_title} (Phần {i}) [{CutterEngine.format_seconds_to_time(s)} ➔ {CutterEngine.format_seconds_to_time(e)}]",
+                    name=f"Cắt {movie_title} (Phần {i}) [{CutterEngine.format_seconds_to_time(s)} → {CutterEngine.format_seconds_to_time(e)}]",
                     output_path=out_file_path,
                     params={
                         "input_path": self.current_video_path,
@@ -742,7 +765,7 @@ class CutterWidget(QWidget):
         QMessageBox.information(
             self, "Thành Công",
             f"Đã thêm thành công {submitted_count} tác vụ cắt video vào Hàng Đợi (Job Queue)!\n"
-            f"Chế độ: {'⚡ Cắt Nhanh (Stream Copy)' if is_copy else '🎯 Cắt Chính Xác (Re-encode)'}\n"
+            f"Chế độ: {'Cắt Nhanh (Stream Copy)' if is_copy else 'Cắt Chính Xác (Re-encode)'}\n"
             f"Theo dõi tiến trình ở bảng Hàng Đợi bên dưới."
         )
 

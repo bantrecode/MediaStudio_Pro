@@ -21,12 +21,13 @@ from PySide6.QtWidgets import (
     QTabWidget, QMessageBox, QApplication, QSplitter, QPushButton,
     QSystemTrayIcon
 )
-from PySide6.QtCore import Qt, Slot, QSettings, QByteArray
+from PySide6.QtCore import Qt, Slot, QSettings, QByteArray, QMetaObject, Q_ARG, QSize, QTimer
 from PySide6.QtGui import QDragEnterEvent, QDropEvent
 from modules.base_module import BaseModule
 from ui.components.sidebar import Sidebar
 from ui.components.job_queue_panel import JobQueuePanel
 from ui.components.log_console import LogConsole
+from ui.components.update_banner import UpdateBanner
 from ui.dialogs.settings_dialog import SettingsDialog
 from ui.dialogs.about_dialog import AboutDialog
 from ui.dialogs.help_dialog import HelpDialog
@@ -50,9 +51,9 @@ class MainWindow(QMainWindow):
         self.config_mgr = ConfigManager.get_instance()
         self.settings = QSettings("MediaStudio", "MediaStudioPro")
 
-        self.setWindowTitle("All-in-One Media Studio")
-        self.resize(1150, 760)
-        self.setMinimumSize(980, 640)
+        self.setWindowTitle("MediaStudio")
+        self.resize(1240, 800)
+        self.setMinimumSize(1000, 640)
         self.setAcceptDrops(True)
 
         # Khởi tạo System Tray Icon cho Toast Notification
@@ -67,23 +68,46 @@ class MainWindow(QMainWindow):
         self._connect_signals()
 
         # 1. Khôi phục hàng đợi bền vững từ SQLite
+        self._loading_persisted = True   # job nạp lại từ lần chạy trước không được tự bật hàng đợi
         self.bridge.queue_manager.load_persisted_jobs()
+        self._loading_persisted = False
 
         # 2. Khởi động Watch Folder nếu được kích hoạt
         if self.config_mgr.get("watch_folder_enabled", False):
             WatchFolderService.get_instance().start()
 
+        # 2b. Kiểm tra bản cập nhật ứng dụng (GitHub Releases), trễ 3 giây để không làm chậm lúc khởi động
+        if self.config_mgr.get("auto_check_app_update", True):
+            QTimer.singleShot(3000, lambda: self.update_banner.check(manual=False))
+
         # 3. Tự động kiểm tra cập nhật yt-dlp ở chế độ nền
         if self.config_mgr.get("auto_check_ytdlp_update", True):
             threading.Thread(target=self._check_ytdlp_startup, daemon=True).start()
 
+    def _log_threadsafe(self, message: str, level: str = "INFO"):
+        """Ghi log vào console UI từ thread nền một cách an toàn."""
+        QMetaObject.invokeMethod(
+            self.log_console, "append_log", Qt.QueuedConnection,
+            Q_ARG(str, message), Q_ARG(str, level)
+        )
+
     def _check_ytdlp_startup(self):
+        """Nền: nếu yt-dlp cũ hơn bản mới nhất thì tự cập nhật (YouTube hay đổi, bản cũ => lỗi tải)."""
         try:
-            ok, tag, _ = YtDlpRunner.check_latest_version()
-            if ok and tag:
-                self.log_console.append_log(f"Kiểm tra yt-dlp: Phiên bản mới nhất trên GitHub là {tag}", "INFO")
+            newer, local, latest = YtDlpRunner.is_update_available()
+            if not latest:
+                return
+            if not newer:
+                self._log_threadsafe(f"yt-dlp đã là bản mới nhất ({local}).", "INFO")
+                return
+            self._log_threadsafe(f"Có yt-dlp mới {latest} (đang dùng {local or 'chưa có'}), đang tự cập nhật...", "INFO")
+            ok, msg = YtDlpRunner.update_ytdlp_binary()
+            self._log_threadsafe(msg, "SUCCESS" if ok else "WARNING")
         except Exception:
             pass
+
+    BAR_H = 40            # chiều cao thanh tab khi ngăn kéo thu gọn
+    DEFAULT_OPEN_H = 260  # chiều cao ngăn kéo khi mở
 
     def _setup_ui(self):
         central = QWidget()
@@ -93,102 +117,141 @@ class MainWindow(QMainWindow):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # 1. Sidebar bên trái (có thể thu gọn)
+        # 1. Sidebar
         self.sidebar = Sidebar(self.modules)
         main_layout.addWidget(self.sidebar)
 
-        # 2. Vùng làm việc chính bên phải với QSplitter co giãn
+        # 2. Vùng làm việc + ngăn kéo hàng đợi
         right_container = QWidget()
         right_layout = QVBoxLayout(right_container)
         right_layout.setContentsMargins(0, 0, 0, 0)
         right_layout.setSpacing(0)
 
-        # QSplitter dọc giữa Workspace (80%) và BottomPanel (20%)
+        self.update_banner = UpdateBanner()
+        right_layout.addWidget(self.update_banner)
+
         self.splitter = QSplitter(Qt.Vertical)
         self.splitter.setObjectName("MainSplitter")
-        self.splitter.setChildrenCollapsible(True)
+        self.splitter.setChildrenCollapsible(False)
+        self.splitter.setHandleWidth(1)
 
-        # Workspace Stacked Widget chứa các Module Views
         self.workspace = QStackedWidget()
         self.workspace.setObjectName("Workspace")
-
         self.view_widgets = []
         for mod in self.modules:
             view_widget = mod.create_widget(self.workspace, self.bridge)
             self.workspace.addWidget(view_widget)
             self.view_widgets.append(view_widget)
-
         self.splitter.addWidget(self.workspace)
 
-        # 3. Bottom Container: Tabs giữa Job Queue và Log Console
+        # 3. Ngăn kéo: Hàng đợi | Nhật ký
         self.bottom_tabs = QTabWidget()
         self.bottom_tabs.setObjectName("BottomPanel")
-
+        self.bottom_tabs.setMinimumHeight(self.BAR_H)
         self.queue_panel = JobQueuePanel(self.bridge)
         self.log_console = LogConsole()
+        self.bottom_tabs.addTab(self.queue_panel, "Hàng đợi")
+        self.bottom_tabs.addTab(self.log_console, "Nhật ký")
 
-        self.bottom_tabs.addTab(self.queue_panel, "⚡ Hàng Đợi Tác Vụ")
-        self.bottom_tabs.addTab(self.log_console, "📋 Nhật Ký Hệ Thống")
-
-        # Nút thu gọn / mở rộng nhanh góc phải TabBar
-        self.btn_toggle_bottom = QPushButton("🔽 Ẩn Hàng Đợi")
+        self.btn_toggle_bottom = QPushButton()
         self.btn_toggle_bottom.setObjectName("BtnToggleBottom")
         self.btn_toggle_bottom.setCursor(Qt.PointingHandCursor)
-        self.btn_toggle_bottom.setToolTip("Thu gọn hoặc mở rộng panel Hàng đợi / Nhật ký")
+        self.btn_toggle_bottom.setIconSize(QSize(16, 16))
         self.btn_toggle_bottom.clicked.connect(self._toggle_bottom_panel)
         self.bottom_tabs.setCornerWidget(self.btn_toggle_bottom, Qt.TopRightCorner)
+        # Bấm vào tab khi đang thu gọn -> tự mở
+        self.bottom_tabs.tabBarClicked.connect(self._on_bottom_tab_clicked)
 
         self.splitter.addWidget(self.bottom_tabs)
+        self.splitter.setStretchFactor(0, 1)
+        self.splitter.setStretchFactor(1, 0)
+        self.splitter.setCollapsible(1, False)
 
-        # Thiết lập tỉ lệ co dãn mặc định 80:20 và khôi phục từ QSettings
-        self.splitter.setStretchFactor(0, 8)
-        self.splitter.setStretchFactor(1, 2)
-        self._saved_bottom_size = 180
-
-        saved_state = self.settings.value("main_splitter_state")
-        if saved_state:
-            self.splitter.restoreState(saved_state)
-        else:
-            # Mặc định 80% trên, 20% dưới
-            self.splitter.setSizes([590, 150])
-
-        # Khôi phục trạng thái ẩn nếu lần trước người dùng đã ẩn panel
-        was_collapsed = self.settings.value("bottom_panel_collapsed", False, type=bool)
-        if was_collapsed:
-            self._collapse_bottom_panel(save=False)
+        self._saved_bottom_size = int(self.settings.value("bottom_panel_height", self.DEFAULT_OPEN_H))
+        # Mặc định thu gọn: nhường toàn bộ chỗ cho vùng làm việc
+        self._bottom_collapsed = not self.settings.value("bottom_drawer_open", False, type=bool)
+        QTimer.singleShot(0, self._apply_bottom_state)
 
         right_layout.addWidget(self.splitter)
         main_layout.addWidget(right_container, 1)
 
+        self._update_queue_badge()
+        ThemeManager.get_instance().theme_changed.connect(lambda _: self._refresh_chrome_icons())
+        self._refresh_chrome_icons()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        # Chiều cao thật chỉ có sau khi cửa sổ hiện: áp lại trạng thái ngăn kéo
+        QTimer.singleShot(0, self._apply_bottom_state)
+
+    def _refresh_chrome_icons(self):
+        tm = ThemeManager.get_instance()
+        self.bottom_tabs.setTabIcon(0, tm.get_svg_icon("queue", size=16))
+        self.bottom_tabs.setTabIcon(1, tm.get_svg_icon("log", size=16))
+        self.btn_toggle_bottom.setIcon(
+            tm.get_svg_icon("chevron_down" if not self._bottom_collapsed else "chevron_up", size=16))
+
+    def _apply_bottom_state(self):
+        total = max(self.splitter.height(), 400)
+        if self._bottom_collapsed:
+            # Khóa chiều cao = thanh tab để chắc chắn không bị nội dung trang đẩy ra
+            self.bottom_tabs.setMaximumHeight(self.BAR_H)
+            self.splitter.setSizes([total - self.BAR_H, self.BAR_H])
+        else:
+            self.bottom_tabs.setMaximumHeight(16777215)
+            h = max(160, self._saved_bottom_size)
+            self.splitter.setSizes([total - h, h])
+        self._refresh_chrome_icons()
+        self.btn_toggle_bottom.setToolTip("Mở rộng hàng đợi" if self._bottom_collapsed else "Thu gọn hàng đợi")
+
     def _is_bottom_collapsed(self) -> bool:
-        sizes = self.splitter.sizes()
-        return len(sizes) >= 2 and sizes[1] <= 35
+        return self._bottom_collapsed
 
     def _collapse_bottom_panel(self, save: bool = True):
         sizes = self.splitter.sizes()
-        if len(sizes) >= 2 and sizes[1] > 35:
+        if len(sizes) >= 2 and sizes[1] > self.BAR_H + 20:
             self._saved_bottom_size = sizes[1]
-            self.splitter.setSizes([sizes[0] + sizes[1], 0])
-            self.btn_toggle_bottom.setText("🔼 Hiện Hàng Đợi")
-            if save:
-                self.settings.setValue("bottom_panel_collapsed", True)
+            self.settings.setValue("bottom_panel_height", sizes[1])
+        self._bottom_collapsed = True
+        self._apply_bottom_state()
+        if save:
+            self.settings.setValue("bottom_drawer_open", False)
 
     def _expand_bottom_panel(self, save: bool = True):
-        sizes = self.splitter.sizes()
-        restore_h = getattr(self, "_saved_bottom_size", 170)
-        if restore_h < 120:
-            restore_h = 170
-        total = sum(sizes) if sum(sizes) > 0 else 740
-        self.splitter.setSizes([max(200, total - restore_h), restore_h])
-        self.btn_toggle_bottom.setText("🔽 Ẩn Hàng Đợi")
+        self._bottom_collapsed = False
+        self._apply_bottom_state()
         if save:
-            self.settings.setValue("bottom_panel_collapsed", False)
+            self.settings.setValue("bottom_drawer_open", True)
 
     def _toggle_bottom_panel(self):
-        if self._is_bottom_collapsed():
-            self._expand_bottom_panel(save=True)
+        if self._bottom_collapsed:
+            self._expand_bottom_panel()
         else:
-            self._collapse_bottom_panel(save=True)
+            self._collapse_bottom_panel()
+
+    def _on_bottom_tab_clicked(self, index: int):
+        if self._bottom_collapsed:
+            self.bottom_tabs.setCurrentIndex(index)
+            self._expand_bottom_panel()
+
+    def _update_queue_badge(self, *_):
+        """Hiển thị số tác vụ đang chạy / chờ ngay trên tab, để biết tiến độ khi ngăn kéo thu gọn."""
+        try:
+            from core.job_queue.job_model import JobStatus
+            jobs = list(self.bridge.queue_manager.jobs.values())
+            running = sum(1 for j in jobs if j.status == JobStatus.RUNNING)
+            waiting = sum(1 for j in jobs if j.status == JobStatus.PENDING)
+        except Exception:
+            running = waiting = 0
+        if running or waiting:
+            parts = []
+            if running:
+                parts.append(f"{running} đang chạy")
+            if waiting:
+                parts.append(f"{waiting} chờ")
+            self.bottom_tabs.setTabText(0, "Hàng đợi  ·  " + ", ".join(parts))
+        else:
+            self.bottom_tabs.setTabText(0, "Hàng đợi")
 
     def _connect_signals(self):
         self.sidebar.page_changed.connect(self._on_page_changed)
@@ -202,11 +265,17 @@ class MainWindow(QMainWindow):
 
         # Tự động mở bảng Hàng Đợi khi có job mới được thêm
         self.bridge.job_added.connect(self._on_job_added_auto_expand)
+        for sig in (self.bridge.job_added, self.bridge.job_updated, self.bridge.job_finished):
+            sig.connect(self._update_queue_badge)
 
     @Slot(object)
     def _on_job_added_auto_expand(self, job):
         """Khi có job mới được thêm vào hàng đợi, tự động mở bảng nếu đang ẩn."""
-        if self._is_bottom_collapsed():
+        # Chỉ hiện nhanh hàng đợi ở lần thêm job đầu tiên của phiên; sau đó tôn trọng lựa chọn của người dùng
+        if getattr(self, "_loading_persisted", False):
+            return
+        if self._is_bottom_collapsed() and not getattr(self, "_auto_opened_once", False):
+            self._auto_opened_once = True
             self._expand_bottom_panel(save=False)
         self.bottom_tabs.setCurrentIndex(0)
 
@@ -278,8 +347,11 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         """Lưu trạng thái Splitter và panel trước khi đóng ứng dụng."""
-        self.settings.setValue("main_splitter_state", self.splitter.saveState())
-        self.settings.setValue("bottom_panel_collapsed", self._is_bottom_collapsed())
+        if not self._bottom_collapsed:
+            sizes = self.splitter.sizes()
+            if len(sizes) >= 2 and sizes[1] > self.BAR_H + 20:
+                self.settings.setValue("bottom_panel_height", sizes[1])
+        self.settings.setValue("bottom_drawer_open", not self._bottom_collapsed)
         event.accept()
 
     # ==========================================
@@ -289,149 +361,81 @@ class MainWindow(QMainWindow):
         if event.mimeData().hasUrls() or event.mimeData().hasText():
             event.acceptProposedAction()
 
+    def _index_of(self, module_id: str) -> int:
+        for i, m in enumerate(self.modules):
+            if m.module_id == module_id:
+                return i
+        return -1
+
+    def _goto(self, module_id: str):
+        i = self._index_of(module_id)
+        if i >= 0:
+            self.sidebar.set_active_page(i)
+            self.workspace.setCurrentIndex(i)
+        return i
+
     def dropEvent(self, event: QDropEvent):
-        # 1. Kiểm tra text link URL
-        text_data = event.mimeData().text().strip()
-        urls_data = [u.toLocalFile() for u in event.mimeData().urls() if u.isLocalFile()]
-        raw_urls = [u.toString() for u in event.mimeData().urls() if not u.isLocalFile()]
+        mime = event.mimeData()
+        text_data = mime.text().strip()
+        urls_data = [u.toLocalFile() for u in mime.urls() if u.isLocalFile()]
+        raw_urls = [u.toString() for u in mime.urls() if not u.isLocalFile()]
 
-        # Nếu là đường link web (YouTube, TikTok, http...)
+        # 1. Link web -> luôn chuyển sang Tải video và đọc thông tin
         link_target = None
-        if text_data.startswith("http://") or text_data.startswith("https://"):
-            link_target = text_data
-        elif raw_urls and (raw_urls[0].startswith("http://") or raw_urls[0].startswith("https://")):
+        if text_data.startswith(("http://", "https://")):
+            link_target = text_data.splitlines()[0].strip()
+        elif raw_urls and raw_urls[0].startswith(("http://", "https://")):
             link_target = raw_urls[0]
-
         if link_target:
-            cur_idx = self.workspace.currentIndex()
-            # Module Downloader thường ở index 1
-            if cur_idx != 1:
-                ret = QMessageBox.question(
-                    self, "Chuyển Sang Tải Video?",
-                    f"Bạn vừa kéo thả đường link video trực tuyến:\n{link_target}\n\nBạn có muốn chuyển sang tab 'Tải Video' không?",
-                    QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes
-                )
-                if ret == QMessageBox.Yes:
-                    self.sidebar.set_active_page(1)
-                    self.workspace.setCurrentIndex(1)
-                    downloader_view = self.view_widgets[1]
-                    if hasattr(downloader_view, "txt_url"):
-                        downloader_view.txt_url.setText(link_target)
-                        if hasattr(downloader_view, "_inspect_video"):
-                            downloader_view._inspect_video()
-            else:
-                downloader_view = self.view_widgets[1]
-                if hasattr(downloader_view, "txt_url"):
-                    downloader_view.txt_url.setText(link_target)
-                    if hasattr(downloader_view, "_inspect_video"):
-                        downloader_view._inspect_video()
+            i = self._goto("downloader")
+            view = self.view_widgets[i] if i >= 0 else None
+            if view is not None and hasattr(view, "txt_url"):
+                view.txt_url.setText(link_target)
+                if hasattr(view, "_inspect_video"):
+                    view._inspect_video()
             return
 
-        # 2. Xử lý file/thư mục cục bộ
-        if not urls_data:
-            return
+        # 2. File / thư mục cục bộ
+        if urls_data:
+            self.open_files(urls_data)
 
-        # Thu thập toàn bộ file
+    def open_files(self, file_paths: List[str]):
+        """
+        Nhận file từ kéo thả / dòng lệnh / chuột phải và chuyển tới module phù hợp:
+        - Đang ở module nhận file (Chuyển đổi, Ghép, Cắt) -> nạp vào đó
+        - Đang ở Tải video (không nhận file cục bộ) -> 1 video: Cắt; nhiều video: Ghép; chỉ audio: Chuyển đổi
+        - Cắt chỉ xử lý 1 video: nếu thả nhiều video thì sang Ghép
+        """
         all_files = []
-        for p in urls_data:
+        for p in file_paths or []:
             if os.path.isfile(p):
                 all_files.append(p)
             elif os.path.isdir(p):
                 for r, _, fs in os.walk(p):
-                    for f in fs:
-                        all_files.append(os.path.join(r, f))
+                    all_files.extend(os.path.join(r, f) for f in fs)
 
-        video_files = [f for f in all_files if Path(f).suffix.lower() in MEDIA_EXTENSIONS]
-        audio_files = [f for f in all_files if Path(f).suffix.lower() in AUDIO_EXTENSIONS]
-
-        cur_idx = self.workspace.currentIndex()
-        cur_view = self.view_widgets[cur_idx]
-
-        # Kịch bản A: Kéo thả nhiều video
-        if len(video_files) > 1:
-            if cur_idx == 3:  # Đang ở tab Cutter (chỉ xử lý 1 video)
-                ret = QMessageBox.question(
-                    self, "Gợi Ý Chuyển Tab",
-                    f"Bạn vừa kéo thả {len(video_files)} video. Tab Cắt Video chỉ xử lý 1 video tại 1 thời điểm.\n"
-                    "Bạn có muốn chuyển sang tab 'Ghép Video' để nối chúng không?",
-                    QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes
-                )
-                if ret == QMessageBox.Yes:
-                    self.sidebar.set_active_page(2)
-                    self.workspace.setCurrentIndex(2)
-                    merger_view = self.view_widgets[2]
-                    if hasattr(merger_view, "_queue_probe_files"):
-                        merger_view._queue_probe_files(video_files)
-                    return
-                else:
-                    # Chỉ lấy file đầu tiên vào Cutter
-                    if hasattr(cur_view, "_load_video"):
-                        cur_view._load_video(video_files[0])
-                    return
-            elif cur_idx == 1:  # Đang ở tab Downloader
-                ret = QMessageBox.question(
-                    self, "Gợi Ý Chuyển Tab",
-                    f"Bạn vừa kéo thả {len(video_files)} video cục bộ vào tab Tải Video.\n"
-                    "Bạn có muốn chuyển sang tab 'Chuyển Đổi' để nén/đổi định dạng hàng loạt không?",
-                    QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes
-                )
-                if ret == QMessageBox.Yes:
-                    self.sidebar.set_active_page(0)
-                    self.workspace.setCurrentIndex(0)
-                    conv_view = self.view_widgets[0]
-                    if hasattr(conv_view, "_load_files_into_table"):
-                        conv_view._load_files_into_table(video_files)
-                    return
-
-        # Kịch bản B: 1 video file đơn lẻ
-        if len(video_files) == 1:
-            v_file = video_files[0]
-            if cur_idx == 1:  # Đang ở Downloader
-                ret = QMessageBox.question(
-                    self, "Gợi Ý Chuyển Tab",
-                    f"Bạn vừa kéo thả video: {os.path.basename(v_file)}\n"
-                    "Bạn có muốn chuyển sang tab 'Cắt Video' để chỉnh sửa không?",
-                    QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes
-                )
-                if ret == QMessageBox.Yes:
-                    self.sidebar.set_active_page(3)
-                    self.workspace.setCurrentIndex(3)
-                    cutter_view = self.view_widgets[3]
-                    if hasattr(cutter_view, "_load_video"):
-                        cutter_view._load_video(v_file)
-                    return
-
-        # Nạp trực tiếp vào view hiện tại
-        if cur_idx == 0:  # Converter
-            targets = video_files + audio_files
-            if targets and hasattr(cur_view, "_load_files_into_table"):
-                cur_view._load_files_into_table(targets)
-        elif cur_idx == 2:  # Merger
-            if video_files and hasattr(cur_view, "_queue_probe_files"):
-                cur_view._queue_probe_files(video_files)
-            if audio_files and hasattr(cur_view, "txt_bgm_file"):
-                cur_view.txt_bgm_file.setText(audio_files[0])
-        elif cur_idx == 3:  # Cutter
-            if video_files and hasattr(cur_view, "_load_video"):
-                cur_view._load_video(video_files[0])
-
-    def open_files(self, file_paths: List[str]):
-        """Xử lý mở danh sách file truyền từ dòng lệnh hoặc menu ngữ cảnh chuột phải."""
-        if not file_paths:
-            return
-        video_files = [f for f in file_paths if Path(f).suffix.lower() in MEDIA_EXTENSIONS]
-        audio_files = [f for f in file_paths if Path(f).suffix.lower() in AUDIO_EXTENSIONS]
-        targets = video_files + audio_files
-        if not targets:
+        videos = [f for f in all_files if Path(f).suffix.lower() in MEDIA_EXTENSIONS]
+        audios = [f for f in all_files if Path(f).suffix.lower() in AUDIO_EXTENSIONS]
+        if not videos and not audios:
+            self.log_console.append_log("Không có file video/audio được hỗ trợ trong nội dung vừa thả.", "WARNING")
             return
 
-        # Nạp vào Converter (Tab 0) làm mặc định
-        self.sidebar.set_active_page(0)
-        self.workspace.setCurrentIndex(0)
-        conv_view = self.view_widgets[0]
-        if hasattr(conv_view, "_load_files_into_table"):
-            conv_view._load_files_into_table(targets)
+        cur = self.modules[self.workspace.currentIndex()].module_id
+        if cur == "downloader" or cur not in ("converter", "merger", "cutter"):
+            cur = "cutter" if len(videos) == 1 and not audios else ("merger" if len(videos) > 1 else "converter")
+        elif cur == "cutter" and len(videos) > 1:
+            cur = "merger"
+            self.log_console.append_log("Cắt video chỉ nhận 1 file; đã chuyển sang Ghép video.", "INFO")
 
-        self.log_console.append_log(
-            f"Kéo thả nhận {len(video_files)} video, {len(audio_files)} audio", "INFO"
-        )
+        i = self._goto(cur)
+        view = self.view_widgets[i]
+        if cur == "converter" and hasattr(view, "_load_files_into_table"):
+            view._load_files_into_table(videos + audios)
+        elif cur == "merger":
+            if videos and hasattr(view, "_queue_probe_files"):
+                view._queue_probe_files(videos)
+            if audios and hasattr(view, "txt_bgm_file"):
+                view.txt_bgm_file.setText(audios[0])
+        elif cur == "cutter" and videos and hasattr(view, "_load_video"):
+            view._load_video(videos[0])
+        self.log_console.append_log(f"Đã nhận {len(videos)} video, {len(audios)} audio.", "INFO")

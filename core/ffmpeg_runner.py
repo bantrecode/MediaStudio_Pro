@@ -226,13 +226,9 @@ class FFmpegRunner:
         stderr_thread.start()
 
         try:
-            while self.process.poll() is None:
+            for line in iter(self.process.stdout.readline, ""):
                 if self.is_cancelled:
                     break
-
-                line = self.process.stdout.readline()
-                if not line:
-                    continue
 
                 line = line.strip()
                 if "=" in line:

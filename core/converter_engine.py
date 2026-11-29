@@ -200,6 +200,16 @@ class ConverterEngine:
                 ])
                 return args
 
+        # 4a. WebM chỉ chứa VP8/VP9/AV1 + Vorbis/Opus -> không thể dùng H.264/AAC
+        if target_fmt == "webm":
+            args.extend(["-c:v", "libvpx-vp9", "-crf", str(max(10, min(50, crf + 5))), "-b:v", "0",
+                         "-row-mt", "1", "-deadline", "good", "-cpu-used", "4"])
+            res_w = {"4k": 3840, "1080p": 1920, "720p": 1280, "480p": 854}.get(resolution.lower())
+            if res_w:
+                args.extend(["-vf", f"scale={res_w}:-2"])
+            args.extend(["-c:a", "libopus", "-b:a", f"{min(audio_bitrate, 192)}k", output_path])
+            return args
+
         # 4. Chế độ Re-encode tùy chỉnh (Custom)
         encoder = GPUDetector.get_encoder(codec, preference=gpu_pref)
         args.extend(["-c:v", encoder])

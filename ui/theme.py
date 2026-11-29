@@ -57,766 +57,163 @@ FONT_SIZES = {
 }
 
 ACCENT_PRESETS = {
-    "Indigo": {"accent": "#6366F1", "hover": "#4F46E5", "active": "#4338CA", "light": "#818CF8"},
-    "Cyan": {"accent": "#0284C7", "hover": "#0369A1", "active": "#075985", "light": "#38BDF8"},
-    "Emerald": {"accent": "#059669", "hover": "#047857", "active": "#065F46", "light": "#34D399"},
-    "Rose": {"accent": "#E11D48", "hover": "#BE123C", "active": "#9F1239", "light": "#FB7185"},
-    "Amber": {"accent": "#D97706", "hover": "#B45309", "active": "#92400E", "light": "#FBBF24"},
-    "Violet": {"accent": "#7C3AED", "hover": "#6D28D9", "active": "#5B21B6", "light": "#A78BFA"},
+    "Copper":  {"accent": "#D9742F", "hover": "#C8662A", "active": "#B05823", "light": "#F0A06A"},
+    "Cobalt":  {"accent": "#3E7BE0", "hover": "#346BC8", "active": "#2B5BAD", "light": "#7AA7F0"},
+    "Indigo":  {"accent": "#6366F1", "hover": "#4F46E5", "active": "#4338CA", "light": "#818CF8"},
+    "Emerald": {"accent": "#1F9D6B", "hover": "#188559", "active": "#126D48", "light": "#4FC596"},
+    "Rose":    {"accent": "#D6405A", "hover": "#BE354D", "active": "#A02B40", "light": "#F07A8E"},
+    "Violet":  {"accent": "#8A5CF5", "hover": "#7547DF", "active": "#6038C2", "light": "#B093FA"},
+}
+DEFAULT_ACCENT = "Copper"
+
+# ---------------------------------------------------------------------------
+# Bộ icon: nét 1.75px, đầu bo tròn, lưới 24px (cùng một họ hình học).
+# Chỉ lưu phần thân; _svg() bọc lại để mọi icon đồng nhất.
+# ---------------------------------------------------------------------------
+_ICON_BODIES = {
+    "converter": '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',
+    "downloader": '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+    "merger": '<path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.2 2.9L4 22"/><path d="m20 22-5-5"/>',
+    "cutter": '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9"/><path d="m14.5 14.5 5.5 5.5"/><path d="m8.1 8.1 3.9 3.9"/>',
+    "settings": '<path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/>',
+    "help": '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+    "info": '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    "folder": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    "play": '<path d="M7 4.5v15l12-7.5z" fill="{color}"/>',
+    "pause": '<rect x="6" y="5" width="4" height="14" rx="1" fill="{color}"/><rect x="14" y="5" width="4" height="14" rx="1" fill="{color}"/>',
+    "stop": '<rect x="6" y="6" width="12" height="12" rx="2" fill="{color}"/>',
+    "trash": '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+    "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    "moon": '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',
+    "monitor": '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    "refresh": '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',
+    "check": '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    "paste": '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+    "search": '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    "plus": '<path d="M12 5v14M5 12h14"/>',
+    "x": '<path d="M18 6 6 18M6 6l12 12"/>',
+    "chevron_down": '<path d="m6 9 6 6 6-6"/>',
+    "chevron_up": '<path d="m18 15-6-6-6 6"/>',
+    "arrow_up": '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
+    "arrow_down": '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+    "queue": '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+    "log": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>',
+    "copy": '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    "panel": '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
+    "film": '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 12h4M3 16h4M17 8h4M17 12h4M17 16h4"/>',
+    "music": '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    "alert": '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+    "link": '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    "mark_in": '<path d="M6 4v16"/><path d="M6 4h5M6 20h5"/><path d="M12 12h9"/><path d="m17 8 4 4-4 4"/>',
+    "mark_out": '<path d="M18 4v16"/><path d="M18 4h-5M18 20h-5"/><path d="M12 12H3"/><path d="m7 8-4 4 4 4"/>',
+    "eye": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    "upload": '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>',
+    "bolt": '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
 }
 
-# SVG Icon Library (stroke-based with {color} placeholder)
-SVG_ICONS = {
-    "converter": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>'
-        '</svg>'
-    ),
-    "downloader": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>'
-        '<polyline points="7 10 12 15 17 10"/>'
-        '<line x1="12" y1="15" x2="12" y2="3"/>'
-        '</svg>'
-    ),
-    "merger": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>'
-        '<circle cx="12" cy="12" r="3"/>'
-        '<line x1="12" y1="3" x2="12" y2="9"/>'
-        '<line x1="12" y1="15" x2="12" y2="21"/>'
-        '</svg>'
-    ),
-    "cutter": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>'
-        '<line x1="20" y1="4" x2="8.12" y2="15.88"/>'
-        '<line x1="14.47" y1="14.48" x2="20" y2="20"/>'
-        '<line x1="8.12" y1="8.12" x2="12" y2="12"/>'
-        '</svg>'
-    ),
-    "settings": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<circle cx="12" cy="12" r="3"/>'
-        '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>'
-        '</svg>'
-    ),
-    "folder": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'
-        '</svg>'
-    ),
-    "play": (
-        '<svg viewBox="0 0 24 24" fill="{color}" stroke="none">'
-        '<polygon points="5 3 19 12 5 21 5 3"/>'
-        '</svg>'
-    ),
-    "pause": (
-        '<svg viewBox="0 0 24 24" fill="{color}" stroke="none">'
-        '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
-        '</svg>'
-    ),
-    "stop": (
-        '<svg viewBox="0 0 24 24" fill="{color}" stroke="none">'
-        '<rect x="5" y="5" width="14" height="14" rx="2" ry="2"/>'
-        '</svg>'
-    ),
-    "trash": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<polyline points="3 6 5 6 21 6"/>'
-        '<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'
-        '</svg>'
-    ),
-    "sun": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<circle cx="12" cy="12" r="5"/>'
-        '<line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>'
-        '<line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>'
-        '<line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>'
-        '<line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
-        '</svg>'
-    ),
-    "moon": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
-        '</svg>'
-    ),
-    "monitor": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>'
-        '<line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>'
-        '</svg>'
-    ),
-    "refresh": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>'
-        '<path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>'
-        '</svg>'
-    ),
-    "check": (
-        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2.5" '
-        'stroke-linecap="round" stroke-linejoin="round">'
-        '<polyline points="20 6 9 17 4 12"/>'
-        '</svg>'
-    ),
-}
 
-# Base Dark & Light Tokens adhering to WCAG AA Contrast (>= 4.5:1)
+def _svg(body: str) -> str:
+    return (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.75" '
+        'stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>'
+    )
+
+
+SVG_ICONS = {name: _svg(body) for name, body in _ICON_BODIES.items()}
+
+# ---------------------------------------------------------------------------
+# Token màu. Thang xám trung tính + MỘT màu nhấn. Tương phản chữ đạt WCAG AA.
+# ---------------------------------------------------------------------------
 DARK_TOKENS = {
-    "bg_app": "#121418",
-    "bg_surface": "#181B20",
-    "bg_card": "#1E2229",
-    "bg_input": "#181B20",
-    "bg_hover": "#262B34",
-    "border": "#2D333E",
-    "border_subtle": "#23272F",
-    "text_main": "#F8FAFC",       # 17:1 on #121418
-    "text_secondary": "#E2E8F0",  # 14.5:1
-    "text_muted": "#94A3B8",      # 6.5:1 on #121418 (AA compliant)
-    "text_dim": "#64748B",
-    "accent_text": "#FFFFFF",
-    "success": "#10B981",
-    "success_bg": "#064E3B",
-    "success_text": "#34D399",
-    "warning": "#F59E0B",
-    "warning_bg": "#78350F",
-    "warning_text": "#FBBF24",
-    "danger": "#EF4444",
-    "danger_bg": "#7F1D1D",
-    "danger_text": "#F87171",
-    "log_bg": "#0D0F12",
-    "log_text": "#CBD5E1",
-    "scrollbar_bg": "#121418",
-    "scrollbar_handle": "#2D333E",
-    "scrollbar_handle_hover": "#4B5563",
-    "table_alt": "#15181E",
-    "empty_state_bg": "#14171D",
-    "empty_state_border": "#2B303C",
+    "bg_app": "#111214",
+    "bg_surface": "#16171A",
+    "bg_card": "#1B1C20",
+    "bg_input": "#131417",
+    "bg_hover": "#212328",
+    "border": "#2C2E34",
+    "border_strong": "#3A3D45",
+    "border_subtle": "#222428",
+    "text_main": "#E9EAEC",
+    "text_secondary": "#C9CBD0",
+    "text_muted": "#9C9FA8",
+    "text_dim": "#6F727B",
+    "success": "#4FB27F",
+    "success_bg": "#14301F",
+    "success_text": "#6FCB98",
+    "warning": "#D4A03A",
+    "warning_bg": "#36290E",
+    "warning_text": "#E2B65A",
+    "danger": "#E0594F",
+    "danger_bg": "#3A1A18",
+    "danger_text": "#F0847B",
+    "log_bg": "#0E0F11",
+    "log_text": "#C2C5CB",
+    "scrollbar_bg": "#111214",
+    "scrollbar_handle": "#2F3238",
+    "scrollbar_handle_hover": "#454952",
+    "table_alt": "#15161A",
+    "empty_state_bg": "#131417",
+    "empty_state_border": "#2C2E34",
 }
 
 LIGHT_TOKENS = {
-    "bg_app": "#F8FAFC",
-    "bg_surface": "#FFFFFF",
+    "bg_app": "#F3F3F1",
+    "bg_surface": "#FAFAF9",
     "bg_card": "#FFFFFF",
     "bg_input": "#FFFFFF",
-    "bg_hover": "#F1F5F9",
-    "border": "#CBD5E1",
-    "border_subtle": "#E2E8F0",
-    "text_main": "#0F172A",       # 16.5:1 on #F8FAFC
-    "text_secondary": "#1E293B",  # 14:1
-    "text_muted": "#475569",      # 6.5:1 on #F8FAFC (AA compliant)
-    "text_dim": "#64748B",
-    "accent_text": "#FFFFFF",
-    "success": "#059669",
-    "success_bg": "#D1FAE5",
-    "success_text": "#065F46",
-    "warning": "#D97706",
-    "warning_bg": "#FEF3C7",
-    "warning_text": "#92400E",
-    "danger": "#DC2626",
-    "danger_bg": "#FEE2E2",
-    "danger_text": "#991B1B",
-    "log_bg": "#F1F5F9",
-    "log_text": "#1E293B",
-    "scrollbar_bg": "#F8FAFC",
-    "scrollbar_handle": "#CBD5E1",
-    "scrollbar_handle_hover": "#94A3B8",
-    "table_alt": "#F8FAFC",
-    "empty_state_bg": "#F8FAFC",
-    "empty_state_border": "#CBD5E1",
+    "bg_hover": "#ECECE9",
+    "border": "#D6D6D1",
+    "border_strong": "#BDBDB7",
+    "border_subtle": "#E4E4DF",
+    "text_main": "#17181B",
+    "text_secondary": "#2F3136",
+    "text_muted": "#55585F",
+    "text_dim": "#80838A",
+    "success": "#1F8A57",
+    "success_bg": "#DDF1E6",
+    "success_text": "#14633F",
+    "warning": "#A86A0A",
+    "warning_bg": "#F6E8C8",
+    "warning_text": "#7A4C05",
+    "danger": "#C23A31",
+    "danger_bg": "#F8DEDB",
+    "danger_text": "#8F2620",
+    "log_bg": "#F0F0ED",
+    "log_text": "#2F3136",
+    "scrollbar_bg": "#F3F3F1",
+    "scrollbar_handle": "#CFCFCA",
+    "scrollbar_handle_hover": "#B0B0AA",
+    "table_alt": "#F8F8F6",
+    "empty_state_bg": "#FFFFFF",
+    "empty_state_border": "#D6D6D1",
 }
 
 
-QSS_TEMPLATE = """
-/* ===================================================
-   MediaStudio Pro - Dynamic Stylesheet (Theme: {effective_theme})
-   =================================================== */
-
-/* Cửa sổ toàn cục và font chữ */
-QWidget {{
-    background-color: {bg_app};
-    color: {text_main};
-    font-family: "Segoe UI", "SF Pro Display", -apple-system, sans-serif;
-    font-size: {font_base};
-    selection-background-color: {accent};
-    selection-color: {accent_text};
-}}
-
-QMainWindow, QDialog {{
-    background-color: {bg_app};
-}}
-
-/* Sidebar bên trái */
-#Sidebar {{
-    background-color: {bg_surface};
-    border-right: 1px solid {border_subtle};
-}}
-
-#SidebarTitle {{
-    font-size: {font_heading};
-    font-weight: bold;
-    color: {text_main};
-}}
-
-#SidebarSubtitle {{
-    font-size: {font_subheading};
-    color: {accent};
-    font-weight: 600;
-}}
-
-/* Nút bấm trên Sidebar */
-QPushButton.sidebar-btn {{
-    background-color: transparent;
-    color: {text_muted};
-    border: none;
-    border-radius: 8px;
-    text-align: left;
-    padding: {font_btn_padding};
-    font-size: {font_base};
-    font-weight: 500;
-}}
-
-QPushButton.sidebar-btn:hover {{
-    background-color: {bg_hover};
-    color: {text_main};
-}}
-
-QPushButton.sidebar-btn:checked, QPushButton.sidebar-btn.active {{
-    background-color: {accent};
-    color: {accent_text};
-    font-weight: bold;
-}}
-
-/* Nút toggle Sidebar & Toggle Bottom */
-#SidebarToggle, #BtnToggleBottom {{
-    background-color: {bg_surface};
-    color: {text_muted};
-    border: 1px solid {border};
-    border-radius: 6px;
-    padding: 4px 8px;
-}}
-
-#SidebarToggle:hover, #BtnToggleBottom:hover {{
-    background-color: {bg_hover};
-    color: {accent};
-    border-color: {accent};
-}}
-
-/* Đường phân cách */
-QFrame.separator {{
-    color: {border_subtle};
-    background-color: {border_subtle};
-    height: 1px;
-    margin: 4px 0;
-    border: none;
-}}
-
-/* Khu vực làm việc chính (Workspace) */
-#Workspace {{
-    background-color: {bg_app};
-    padding: 16px;
-}}
-
-/* Thẻ / Card Container */
-QFrame.card {{
-    background-color: {bg_card};
-    border: 1px solid {border};
-    border-radius: 12px;
-    padding: 16px;
-}}
-
-/* Tiêu đề mục */
-QLabel.heading {{
-    font-size: {font_heading};
-    font-weight: bold;
-    color: {text_main};
-}}
-
-QLabel.subheading {{
-    font-size: {font_subheading};
-    color: {text_muted};
-}}
-
-/* Label phụ */
-QLabel.label-muted {{
-    color: {text_muted};
-    font-size: {font_small};
-}}
-
-QLabel.label-accent {{
-    color: {accent};
-    font-weight: 600;
-}}
-
-QLabel.label-success {{
-    color: {success};
-    font-weight: 500;
-}}
-
-QLabel.label-warning {{
-    color: {warning};
-    font-weight: 500;
-}}
-
-QLabel.label-danger {{
-    color: {danger};
-    font-weight: 500;
-}}
-
-QLabel.code-view {{
-    font-family: "Consolas", "Courier New", monospace;
-    color: {text_main};
-}}
-
-/* Thẻ lồng nhau (Nested Card) */
-QFrame.card-nested {{
-    background-color: {bg_surface};
-    border: 1px solid {border};
-    border-radius: 8px;
-    padding: 10px;
-}}
-
-/* Ô nhập liệu (QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox) */
-QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox {{
-    background-color: {bg_input};
-    border: 1px solid {border};
-    border-radius: 8px;
-    padding: 6px 12px;
-    color: {text_main};
-    font-size: {font_base};
-}}
-
-QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus {{
-    border: 1px solid {accent};
-    background-color: {bg_input};
-}}
-
-/* Nút bấm hành động tiêu chuẩn */
-QPushButton.btn-primary {{
-    background-color: {accent};
-    color: {accent_text};
-    border: none;
-    border-radius: 8px;
-    padding: {font_btn_padding};
-    font-weight: 600;
-    font-size: {font_base};
-}}
-
-QPushButton.btn-primary:hover {{
-    background-color: {accent_hover};
-}}
-
-QPushButton.btn-primary:pressed {{
-    background-color: {accent_active};
-}}
-
-QPushButton.btn-secondary {{
-    background-color: {bg_hover};
-    color: {text_main};
-    border: 1px solid {border};
-    border-radius: 8px;
-    padding: {font_btn_padding};
-    font-weight: 500;
-    font-size: {font_base};
-}}
-
-QPushButton.btn-secondary:hover {{
-    background-color: {bg_surface};
-    border-color: {accent};
-    color: {accent};
-}}
-
-QPushButton.btn-danger {{
-    background-color: {danger};
-    color: #FFFFFF;
-    border: none;
-    border-radius: 8px;
-    padding: {font_btn_padding};
-    font-weight: 600;
-    font-size: {font_base};
-}}
-
-QPushButton.btn-danger:hover {{
-    background-color: {danger_text};
-}}
-
-/* Thanh tiến trình (ProgressBar) */
-QProgressBar {{
-    background-color: {bg_surface};
-    border: 1px solid {border};
-    border-radius: 6px;
-    text-align: center;
-    color: {text_main};
-    font-weight: bold;
-    height: 16px;
-    font-size: {font_small};
-}}
-
-QProgressBar::chunk {{
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {accent}, stop:1 {accent_light});
-    border-radius: 5px;
-}}
-
-/* Bảng điều khiển Log Console */
-#LogConsole {{
-    background-color: {bg_surface};
-    border-top: 1px solid {border_subtle};
-}}
-
-#LogDisplay {{
-    background-color: {log_bg};
-    border: 1px solid {border_subtle};
-    border-radius: 6px;
-    font-family: "Consolas", "Courier New", monospace;
-    font-size: {font_code};
-    color: {log_text};
-    padding: 6px;
-}}
-
-/* QScrollBar */
-QScrollBar:vertical {{
-    border: none;
-    background-color: {scrollbar_bg};
-    width: 8px;
-    margin: 0px;
-}}
-
-QScrollBar::handle:vertical {{
-    background-color: {scrollbar_handle};
-    min-height: 24px;
-    border-radius: 4px;
-}}
-
-QScrollBar::handle:vertical:hover {{
-    background-color: {scrollbar_handle_hover};
-}}
-
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
-    height: 0px;
-}}
-
-QScrollBar:horizontal {{
-    border: none;
-    background-color: {scrollbar_bg};
-    height: 8px;
-    margin: 0px;
-}}
-
-QScrollBar::handle:horizontal {{
-    background-color: {scrollbar_handle};
-    min-width: 24px;
-    border-radius: 4px;
-}}
-
-QScrollBar::handle:horizontal:hover {{
-    background-color: {scrollbar_handle_hover};
-}}
-
-QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{
-    width: 0px;
-}}
-
-/* ComboBox */
-QComboBox {{
-    background-color: {bg_input};
-    border: 1px solid {border};
-    border-radius: 8px;
-    padding: 6px 12px;
-    color: {text_main};
-    font-size: {font_base};
-}}
-
-QComboBox:hover {{
-    border-color: {accent};
-}}
-
-QComboBox::drop-down {{
-    border: none;
-    width: 24px;
-}}
-
-QComboBox QAbstractItemView {{
-    background-color: {bg_surface};
-    border: 1px solid {border};
-    selection-background-color: {accent};
-    selection-color: {accent_text};
-    color: {text_main};
-    padding: 4px;
-}}
-
-/* QTableWidget & QHeaderView */
-QTableWidget, QTableView {{
-    background-color: {bg_card};
-    alternate-background-color: {table_alt};
-    color: {text_main};
-    gridline-color: {border_subtle};
-    border: 1px solid {border};
-    border-radius: 8px;
-    selection-background-color: {accent};
-    selection-color: {accent_text};
-    font-size: {font_base};
-}}
-
-QHeaderView::section {{
-    background-color: {bg_surface};
-    color: {text_muted};
-    font-weight: 600;
-    padding: 6px 10px;
-    border: none;
-    border-bottom: 1px solid {border};
-    border-right: 1px solid {border_subtle};
-    font-size: {font_small};
-}}
-
-QTableCornerButton::section {{
-    background-color: {bg_surface};
-    border: none;
-    border-bottom: 1px solid {border};
-}}
-
-/* QToolTip */
-QToolTip {{
-    background-color: {bg_card};
-    color: {text_main};
-    border: 1px solid {border};
-    border-radius: 6px;
-    padding: 6px 10px;
-    font-size: {font_small};
-}}
-
-/* QMenu & QMenuBar */
-QMenuBar {{
-    background-color: {bg_surface};
-    color: {text_main};
-    border-bottom: 1px solid {border_subtle};
-}}
-
-QMenuBar::item:selected {{
-    background-color: {bg_hover};
-    color: {accent};
-}}
-
-QMenu {{
-    background-color: {bg_surface};
-    color: {text_main};
-    border: 1px solid {border};
-    border-radius: 8px;
-    padding: 4px;
-}}
-
-QMenu::item {{
-    padding: 6px 20px;
-    border-radius: 4px;
-}}
-
-QMenu::item:selected {{
-    background-color: {accent};
-    color: {accent_text};
-}}
-
-/* QTabWidget & QTabBar */
-QTabWidget::pane {{
-    border: 1px solid {border};
-    background-color: {bg_surface};
-    border-radius: 8px;
-}}
-
-QTabBar::tab {{
-    background-color: {bg_app};
-    color: {text_muted};
-    padding: 6px 16px;
-    font-size: {font_small};
-    font-weight: 600;
-    border-top-left-radius: 6px;
-    border-top-right-radius: 6px;
-    margin-right: 4px;
-    border: 1px solid transparent;
-}}
-
-QTabBar::tab:selected {{
-    background-color: {bg_surface};
-    color: {text_main};
-    border: 1px solid {border};
-    border-bottom: none;
-    border-top: 2px solid {accent};
-}}
-
-QTabBar::tab:hover:!selected {{
-    background-color: {bg_hover};
-    color: {text_main};
-}}
-
-/* QSplitter */
-QSplitter::handle:vertical {{
-    background-color: {bg_surface};
-    height: 6px;
-    margin: 1px 0px;
-    border-top: 1px solid {border_subtle};
-    border-bottom: 1px solid {border_subtle};
-}}
-
-QSplitter::handle:vertical:hover {{
-    background-color: {accent};
-}}
-
-QSplitter::handle:horizontal {{
-    background-color: {bg_surface};
-    width: 6px;
-    margin: 0px 1px;
-    border-left: 1px solid {border_subtle};
-    border-right: 1px solid {border_subtle};
-}}
-
-QSplitter::handle:horizontal:hover {{
-    background-color: {accent};
-}}
-
-/* QScrollArea */
-QScrollArea {{
-    border: none;
-    background-color: transparent;
-}}
-
-QScrollArea > QWidget > QWidget {{
-    background-color: transparent;
-}}
-
-/* Checkbox & Radio */
-QCheckBox, QRadioButton {{
-    color: {text_main};
-    spacing: 8px;
-    font-size: {font_base};
-}}
-
-QCheckBox::indicator, QRadioButton::indicator {{
-    width: 16px;
-    height: 16px;
-    border: 1px solid {border};
-    border-radius: 4px;
-    background-color: {bg_input};
-}}
-
-QRadioButton::indicator {{
-    border-radius: 8px;
-}}
-
-QCheckBox::indicator:hover, QRadioButton::indicator:hover {{
-    border-color: {accent};
-}}
-
-QCheckBox::indicator:checked, QRadioButton::indicator:checked {{
-    background-color: {accent};
-    border-color: {accent};
-}}
-
-/* QSlider (Player Controls / Seekbar / Volume) */
-QSlider::groove:horizontal {{
-    height: 6px;
-    background: {border};
-    border-radius: 3px;
-}}
-
-QSlider::sub-page:horizontal {{
-    background: {accent};
-    border-radius: 3px;
-}}
-
-QSlider::handle:horizontal {{
-    background: {accent_text};
-    border: 2px solid {accent};
-    width: 14px;
-    margin-top: -4px;
-    margin-bottom: -4px;
-    border-radius: 7px;
-}}
-
-QSlider::handle:horizontal:hover {{
-    background: {accent};
-    border-color: {accent_text};
-}}
-
-/* Empty State Widget */
-#EmptyStateWidget {{
-    background-color: {empty_state_bg};
-    border: 1px dashed {empty_state_border};
-    border-radius: 8px;
-    padding: 16px;
-}}
-
-#EmptyStateWidget:hover {{
-    border-color: {accent};
-}}
-
-#EmptyStateTitle {{
-    font-size: {font_base};
-    font-weight: bold;
-    color: {text_main};
-    background: transparent;
-}}
-
-#EmptyStateSubtitle {{
-    font-size: {font_small};
-    color: {text_muted};
-    background: transparent;
-}}
-
-/* Job Queue Panel & Status Badges */
-#JobItemWidget {{
-    background-color: {bg_surface};
-    border: 1px solid {border};
-    border-radius: 8px;
-    padding: 8px;
-    margin-bottom: 4px;
-}}
-
-.status-badge {{
-    font-size: 10px;
-    font-weight: bold;
-    border-radius: 4px;
-    padding: 2px 6px;
-}}
-
-.status-queued {{
-    background-color: {bg_hover};
-    color: {text_muted};
-}}
-
-.status-running {{
-    background-color: {warning_bg};
-    color: {warning_text};
-}}
-
-.status-success {{
-    background-color: {success_bg};
-    color: {success_text};
-}}
-
-.status-failed {{
-    background-color: {danger_bg};
-    color: {danger_text};
-}}
-
-.status-paused {{
-    background-color: {bg_hover};
-    color: {text_muted};
-}}
-
-.status-cancelled {{
-    background-color: {bg_hover};
-    color: {text_dim};
-}}
-"""
+def _hex_to_rgb(h: str):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _luminance(h: str) -> float:
+    def ch(c):
+        c /= 255.0
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = _hex_to_rgb(h)
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+
+def _mix(c1: str, c2: str, t: float) -> str:
+    """Trộn c1 với c2; t = lượng c1 (0..1)."""
+    a, b = _hex_to_rgb(c1), _hex_to_rgb(c2)
+    return "#%02X%02X%02X" % tuple(round(a[i] * t + b[i] * (1 - t)) for i in range(3))
+
+
+def readable_text_on(bg: str) -> str:
+    """Chọn chữ trắng hoặc gần đen, tùy cái nào tương phản tốt hơn trên nền bg."""
+    lum = _luminance(bg)
+    white = 1.05 / (lum + 0.05)
+    dark = (lum + 0.05) / (_luminance("#16110C") + 0.05)
+    return "#FFFFFF" if white >= dark else "#16110C"
 
 
 class ThemeManager(QObject):
@@ -833,8 +230,13 @@ class ThemeManager(QObject):
         self.settings = QSettings("MediaStudio", "MediaStudioPro")
         self._mode = self.settings.value("theme_mode", ThemeMode.SYSTEM.value, type=str)
         self._font_size = self.settings.value("font_size", FontSize.MEDIUM.value, type=str)
-        self._accent_name = self.settings.value("accent_preset", "Indigo", type=str)
-        self._custom_accent = self.settings.value("accent_color", "#6366F1", type=str)
+        # Thiết kế v2: đặt lại màu nhấn mặc định một lần để người dùng thấy giao diện mới
+        if self.settings.value("design_version", 1, type=int) < 2:
+            self.settings.setValue("accent_preset", DEFAULT_ACCENT)
+            self.settings.setValue("accent_color", ACCENT_PRESETS[DEFAULT_ACCENT]["accent"])
+            self.settings.setValue("design_version", 2)
+        self._accent_name = self.settings.value("accent_preset", DEFAULT_ACCENT, type=str)
+        self._custom_accent = self.settings.value("accent_color", ACCENT_PRESETS[DEFAULT_ACCENT]["accent"], type=str)
         self._app: Optional[QApplication] = None
         self._connected_hints = False
 
@@ -948,11 +350,15 @@ class ThemeManager(QObject):
         base_tokens = dict(DARK_TOKENS if eff == "dark" else LIGHT_TOKENS)
 
         # Merge Accent
-        preset = ACCENT_PRESETS.get(self._accent_name, ACCENT_PRESETS["Indigo"])
+        preset = ACCENT_PRESETS.get(self._accent_name, ACCENT_PRESETS[DEFAULT_ACCENT])
         base_tokens["accent"] = preset["accent"]
         base_tokens["accent_hover"] = preset["hover"]
         base_tokens["accent_active"] = preset["active"]
         base_tokens["accent_light"] = preset["light"]
+        base_tokens["accent_text"] = readable_text_on(preset["accent"])
+        # Nền nhấn mờ (badge đang chạy, vùng thả file): trộn màu nhấn vào nền thẻ
+        base_tokens["accent_bg"] = _mix(preset["accent"], base_tokens["bg_card"], 0.16)
+        base_tokens.update(self._ensure_icon_files(base_tokens))
 
         # Merge Font Sizes
         f_size_enum = FontSize(self._font_size) if self._font_size in [f.value for f in FontSize] else FontSize.MEDIUM
@@ -969,8 +375,36 @@ class ThemeManager(QObject):
 
     def generate_qss(self) -> str:
         """Sinh stylesheet QSS động từ template và bảng token."""
-        tokens = self.get_tokens()
-        return QSS_TEMPLATE.format(**tokens)
+        from ui.qss_template import render_qss
+        return render_qss(self.get_tokens())
+
+    def _ensure_icon_files(self, tokens: Dict[str, Any]) -> Dict[str, str]:
+        """Ghi icon SVG (mũi tên combobox, dấu tick) ra file vì QSS chỉ nhận url(), theo màu theme hiện tại."""
+        try:
+            from core.system import get_appdata_dir
+            d = get_appdata_dir() / "theme_icons"
+            d.mkdir(parents=True, exist_ok=True)
+            files = {
+                "icon_chevron": ("chevron_down", tokens["text_muted"]),
+                "icon_check": ("check", tokens["accent_text"]),
+            }
+            out = {}
+            for key, (icon, color) in files.items():
+                svg = SVG_ICONS[icon].replace("{color}", color).replace('stroke-width="1.75"', 'stroke-width="2.4"')
+                f = d / f"{icon}_{color.lstrip('#')}.svg"
+                if not f.exists():
+                    f.write_text(svg, encoding="utf-8")
+                out[key] = f.as_posix()
+            # Chấm tròn của radio
+            dot = d / f"radio_{tokens['accent_text'].lstrip('#')}.svg"
+            if not dot.exists():
+                dot.write_text(
+                    '<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">'
+                    f'<circle cx="8" cy="8" r="3" fill="{tokens["accent_text"]}"/></svg>', encoding="utf-8")
+            out["icon_radio"] = dot.as_posix()
+            return out
+        except Exception:
+            return {"icon_chevron": "", "icon_check": "", "icon_radio": ""}
 
     def apply_theme(self):
         """Áp dụng stylesheet cho toàn bộ ứng dụng và phát tín hiệu theme_changed."""
@@ -1017,3 +451,19 @@ class ThemeManager(QObject):
         elif "INFO" in lvl:
             return tokens["accent_light"] if self.is_dark() else tokens["accent"]
         return tokens["text_muted"]
+
+
+def _stateful_icon(self, name: str, size: int = 18) -> QIcon:
+    """Icon 2 trạng thái: bình thường (màu phụ) và đang chọn/checked (màu chính)."""
+    t = self.get_tokens()
+    icon = QIcon()
+    normal = self.get_svg_icon(name, color=t["text_muted"], size=size).pixmap(size, size)
+    active = self.get_svg_icon(name, color=t["text_main"], size=size).pixmap(size, size)
+    icon.addPixmap(normal, QIcon.Normal, QIcon.Off)
+    icon.addPixmap(active, QIcon.Normal, QIcon.On)
+    icon.addPixmap(active, QIcon.Active, QIcon.Off)
+    icon.addPixmap(active, QIcon.Active, QIcon.On)
+    return icon
+
+
+ThemeManager.get_stateful_icon = _stateful_icon

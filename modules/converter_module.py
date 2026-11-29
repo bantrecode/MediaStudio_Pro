@@ -14,6 +14,9 @@ from core.job_queue.job_model import Job
 from ui.views.converter_widget import ConverterWidget
 
 
+AUDIO_FORMATS = {"mp3", "m4a", "wav", "flac", "aac", "ogg", "opus"}
+
+
 class ConverterModule(BaseModule):
     @property
     def module_id(self) -> str:
@@ -21,11 +24,11 @@ class ConverterModule(BaseModule):
 
     @property
     def display_name(self) -> str:
-        return "Chuyển Đổi & Nén"
+        return "Chuyển đổi & nén"
 
     @property
     def icon(self) -> str:
-        return "🔄"
+        return ""
 
     @property
     def description(self) -> str:
@@ -80,7 +83,7 @@ class ConverterModule(BaseModule):
             except Exception:
                 pass
 
-        log_callback(f"Bắt đầu chuyển đổi: {os.path.basename(input_path)} ➔ {os.path.basename(output_path)} (Chế độ: {mode})")
+        log_callback(f"Bắt đầu chuyển đổi: {os.path.basename(input_path)} → {os.path.basename(output_path)} (Chế độ: {mode})")
 
         # Xây dựng các tham số FFmpeg
         cmd_args = ConverterEngine.build_conversion_args(
@@ -107,6 +110,19 @@ class ConverterModule(BaseModule):
             on_progress=progress_callback,
             on_log=log_callback
         )
+
+        # GPU encoder có thể lỗi với một số nguồn (10-bit, driver...) -> tự thử lại bằng CPU
+        if not success and not runner.is_cancelled and gpu_pref != "cpu" and target_format.lower() not in AUDIO_FORMATS:
+            log_callback(f"Mã hóa GPU bị lỗi ({message}). Tự động chuyển sang CPU...")
+            cmd_cpu = ConverterEngine.build_conversion_args(
+                input_path=input_path, output_path=output_path, target_format=target_format,
+                mode=mode, preset_name=preset_name, codec=codec, crf=crf, resolution=resolution,
+                gpu_pref="cpu", duration=duration, audio_bitrate=audio_bitrate,
+                audio_sample_rate=audio_sample_rate, audio_channels=audio_channels)
+            if cmd_cpu != cmd_args:
+                runner = FFmpegRunner(cmd_args=cmd_cpu, total_duration=duration, output_path=output_path)
+                job._runner_handle = runner
+                success, message = runner.run(on_progress=progress_callback, on_log=log_callback)
 
         if success:
             log_callback(f"[SUCCESS] Đã lưu file kết quả tại: {output_path}")

@@ -45,6 +45,10 @@ def test_check_disk_space():
     assert free_bytes > 0
     assert total_bytes > 0
 
+    has_space_gb, free_bytes_gb, _ = check_disk_space(".", min_free_gb=0.001)
+    assert isinstance(has_space_gb, bool)
+    assert free_bytes_gb == free_bytes
+
 
 def test_format_bytes():
     assert format_bytes(500) == "500.0 B"

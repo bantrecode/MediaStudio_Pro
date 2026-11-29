@@ -1,16 +1,15 @@
 # ========================================================
 # All-in-One Media Studio - Dependencies
+# (yt-dlp / ffmpeg / aria2c là file .exe trong assets/bin, KHÔNG cài qua pip)
 # ========================================================
 
-# GUI Framework (Qt 6 - Native Windows, QtMultimedia, QThread)
-PySide6==6.7.0
+# GUI Framework (Qt 6). Python 3.14 cần PySide6 >= 6.10
+PySide6>=6.7.0
 
-# Process monitoring, resource management, process tree kill
-psutil==5.9.8
+# Process monitoring, kill/suspend cả cây tiến trình
+psutil>=5.9.8
 
-# Unit Testing độc lập cho thư mục core/
-pytest==8.2.0
-pytest-mock==3.14.0
-
-# Đóng gói Windows Desktop (.exe)
-pyinstaller==6.6.0
+# Test & đóng gói
+pytest>=8.2.0
+pytest-mock>=3.14.0
+pyinstaller>=6.6.0

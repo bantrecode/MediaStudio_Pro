@@ -23,6 +23,8 @@ from core.ytdlp_runner import YtDlpRunner
 from core.watch_folder import WatchFolderService
 from core.i18n import I18nManager, tr
 from ui.theme import ThemeManager, ThemeMode, FontSize, ACCENT_PRESETS
+from ui.components.page import attach_icon, section_label
+from core.version import APP_VERSION
 
 
 class YtDlpUpdateWorker(QThread):
@@ -36,8 +38,8 @@ class YtDlpUpdateWorker(QThread):
 class SettingsDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(tr("Settings") + " - MediaStudio Pro")
-        self.resize(640, 560)
+        self.setWindowTitle("Cài đặt")
+        self.resize(700, 700)
         self.config_mgr = ConfigManager.get_instance()
         self.theme_mgr = ThemeManager.get_instance()
         self.update_worker: Optional[YtDlpUpdateWorker] = None
@@ -59,13 +61,24 @@ class SettingsDialog(QDialog):
         gen_layout.setContentsMargins(16, 16, 16, 16)
         gen_layout.setSpacing(12)
 
-        form = QFormLayout()
-        form.setSpacing(10)
+        def _mk_form():
+            f = QFormLayout()
+            f.setVerticalSpacing(10)
+            f.setHorizontalSpacing(16)
+            f.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+            f.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+            return f
+
+        form = _mk_form()          # Lưu trữ
+        f_proc = _mk_form()        # Xử lý
+        f_net = _mk_form()         # Mạng
+        f_done = _mk_form()        # Khi hoàn tất
 
         # 1. Thư mục xuất mặc định
         dest_box = QHBoxLayout()
         self.txt_output = QLineEdit()
-        btn_browse = QPushButton("📁 Chọn")
+        btn_browse = QPushButton("Chọn")
+        attach_icon(btn_browse, "folder")
         btn_browse.setProperty("class", "btn-secondary")
         btn_browse.clicked.connect(self._browse_output)
         dest_box.addWidget(self.txt_output, 1)
@@ -83,22 +96,23 @@ class SettingsDialog(QDialog):
         self.spn_concurrent = QSpinBox()
         self.spn_concurrent.setRange(1, 8)
         self.spn_concurrent.setValue(2)
-        form.addRow("Số tác vụ chạy song song:", self.spn_concurrent)
+        f_proc.addRow("Số tác vụ chạy song song:", self.spn_concurrent)
 
         # 4. Tùy chọn GPU
         self.cbo_gpu = QComboBox()
-        self.cbo_gpu.addItem("Tự động tối ưu (Auto)", "auto")
+        self.cbo_gpu.addItem("Tự động", "auto")
         self.cbo_gpu.addItem("NVIDIA NVENC", "nvidia")
         self.cbo_gpu.addItem("Intel QuickSync (QSV)", "intel")
         self.cbo_gpu.addItem("AMD AMF", "amd")
-        self.cbo_gpu.addItem("CPU Software (libx264)", "cpu")
-        form.addRow("Tăng tốc phần cứng GPU:", self.cbo_gpu)
+        self.cbo_gpu.addItem("Chỉ dùng CPU", "cpu")
+        f_proc.addRow("Tăng tốc phần cứng:", self.cbo_gpu)
 
         # 5. Đường dẫn FFmpeg / FFprobe tùy chọn
         ffmpeg_box = QHBoxLayout()
         self.txt_ffmpeg = QLineEdit()
         self.txt_ffmpeg.setPlaceholderText("Mặc định (tự động nhận diện)")
-        btn_browse_ff = QPushButton("📁")
+        btn_browse_ff = QPushButton("")
+        attach_icon(btn_browse_ff, "folder")
         btn_browse_ff.setProperty("class", "btn-secondary")
         btn_browse_ff.clicked.connect(self._browse_ffmpeg)
         btn_test_ff = QPushButton("Kiểm tra")
@@ -107,28 +121,36 @@ class SettingsDialog(QDialog):
         ffmpeg_box.addWidget(self.txt_ffmpeg, 1)
         ffmpeg_box.addWidget(btn_browse_ff)
         ffmpeg_box.addWidget(btn_test_ff)
-        form.addRow("Đường dẫn FFmpeg thủ công:", ffmpeg_box)
+        f_proc.addRow("FFmpeg tùy chọn:", ffmpeg_box)
 
         # 6. Proxy
         self.txt_proxy = QLineEdit()
-        self.txt_proxy.setPlaceholderText("http://127.0.0.1:1080 (Để trống nếu không dùng)")
-        form.addRow("Proxy mạng (cho yt-dlp):", self.txt_proxy)
+        self.txt_proxy.setPlaceholderText("http://127.0.0.1:1080 (để trống nếu không dùng)")
+        f_net.addRow("Proxy khi tải video:", self.txt_proxy)
 
         # 7. Hành động khi toàn bộ hàng đợi hoàn tất
         self.cbo_finish_action = QComboBox()
         self.cbo_finish_action.addItem("Không làm gì", "none")
-        self.cbo_finish_action.addItem("Tự động tắt máy tính (sau 60 giây)", "shutdown")
-        self.cbo_finish_action.addItem("Đưa máy tính vào chế độ Ngủ (Sleep)", "sleep")
-        form.addRow("Khi hàng đợi hoàn tất:", self.cbo_finish_action)
+        self.cbo_finish_action.addItem("Tắt máy tính (sau 60 giây)", "shutdown")
+        self.cbo_finish_action.addItem("Đưa máy tính vào chế độ ngủ", "sleep")
+        f_done.addRow("Hành động:", self.cbo_finish_action)
 
+        gen_layout.addWidget(section_label("Lưu trữ"))
         gen_layout.addLayout(form)
+        gen_layout.addWidget(section_label("Xử lý"))
+        gen_layout.addLayout(f_proc)
+        gen_layout.addWidget(section_label("Mạng"))
+        gen_layout.addLayout(f_net)
+        gen_layout.addWidget(section_label("Khi hoàn tất"))
+        gen_layout.addLayout(f_done)
 
         # Checkbox tùy chọn
+        gen_layout.addWidget(section_label("Tùy chọn"))
         opts_box = QVBoxLayout()
-        self.chk_clipboard = QCheckBox("Tự động nhận diện đường link khi copy vào Clipboard")
-        self.chk_sound = QCheckBox("Phát âm thanh thông báo khi hoàn thành tác vụ")
-        self.chk_toast = QCheckBox("Gửi thông báo Windows (Toast Notification) khi hoàn tất")
-        self.chk_auto_update_ytdlp = QCheckBox("Tự động kiểm tra bản cập nhật yt-dlp mới khi mở app")
+        self.chk_clipboard = QCheckBox("Tự nhận liên kết video khi sao chép")
+        self.chk_sound = QCheckBox("Phát âm thanh khi hoàn thành tác vụ")
+        self.chk_toast = QCheckBox("Hiện thông báo Windows khi hoàn tất")
+        self.chk_auto_update_ytdlp = QCheckBox("Tự cập nhật yt-dlp khi mở ứng dụng")
 
         opts_box.addWidget(self.chk_clipboard)
         opts_box.addWidget(self.chk_sound)
@@ -140,21 +162,28 @@ class SettingsDialog(QDialog):
         action_card = QFrame()
         action_card.setProperty("class", "card-nested")
         act_layout = QHBoxLayout(action_card)
+        act_layout.setContentsMargins(10, 10, 10, 10)
+        act_layout.setSpacing(8)
 
-        self.btn_update_ytdlp = QPushButton("🔄 Cập Nhật yt-dlp Mới Nhất")
+        self.btn_update_ytdlp = QPushButton("Cập nhật yt-dlp")
         self.btn_update_ytdlp.setProperty("class", "btn-secondary")
         self.btn_update_ytdlp.clicked.connect(self._update_ytdlp)
 
-        self.btn_clear_db = QPushButton("🗑️ Xóa Lịch Sử Đã Chạy")
+        self.btn_clear_db = QPushButton("Xóa lịch sử tác vụ")
         self.btn_clear_db.setProperty("class", "btn-secondary")
         self.btn_clear_db.clicked.connect(self._clear_history)
 
+        self.btn_check_app = QPushButton(f"Kiểm tra cập nhật ứng dụng (v{APP_VERSION})")
+        self.btn_check_app.setProperty("class", "btn-secondary")
+        self.btn_check_app.clicked.connect(self._check_app_update)
+        act_layout.addWidget(self.btn_check_app)
         act_layout.addWidget(self.btn_update_ytdlp)
         act_layout.addWidget(self.btn_clear_db)
+        gen_layout.addWidget(section_label("Bảo trì"))
         gen_layout.addWidget(action_card)
         gen_layout.addStretch()
 
-        self.tab_widget.addTab(tab_general, "⚙️ Chung & Tác Vụ")
+        self.tab_widget.addTab(tab_general, "Chung && tác vụ")
 
         # =====================================================================
         # TAB 2: GIAO DIỆN & NGÔN NGỮ
@@ -168,15 +197,15 @@ class SettingsDialog(QDialog):
         theme_form.setSpacing(14)
 
         self.cbo_theme_mode = QComboBox()
-        self.cbo_theme_mode.addItem("🖥️  Theo hệ điều hành (System)", ThemeMode.SYSTEM.value)
-        self.cbo_theme_mode.addItem("🌙  Chế độ Tối (Dark Mode)", ThemeMode.DARK.value)
-        self.cbo_theme_mode.addItem("☀️  Chế độ Sáng (Light Mode)", ThemeMode.LIGHT.value)
+        self.cbo_theme_mode.addItem("Theo hệ điều hành (System)", ThemeMode.SYSTEM.value)
+        self.cbo_theme_mode.addItem("Chế độ tối (dark mode)", ThemeMode.DARK.value)
+        self.cbo_theme_mode.addItem("Chế độ sáng (light mode)", ThemeMode.LIGHT.value)
         self.cbo_theme_mode.currentIndexChanged.connect(self._on_live_theme_change)
         theme_form.addRow("Chế độ giao diện:", self.cbo_theme_mode)
 
         self.cbo_font_size = QComboBox()
         self.cbo_font_size.addItem("Nhỏ (12px)", FontSize.SMALL.value)
-        self.cbo_font_size.addItem("Vừa (13px - Mặc định)", FontSize.MEDIUM.value)
+        self.cbo_font_size.addItem("Vừa (13px - mặc định)", FontSize.MEDIUM.value)
         self.cbo_font_size.addItem("Lớn (15px)", FontSize.LARGE.value)
         self.cbo_font_size.currentIndexChanged.connect(self._on_live_font_change)
         theme_form.addRow("Cỡ chữ hiển thị:", self.cbo_font_size)
@@ -188,8 +217,8 @@ class SettingsDialog(QDialog):
         theme_form.addRow("Màu sắc điểm nhấn:", self.cbo_accent)
 
         self.cbo_lang = QComboBox()
-        self.cbo_lang.addItem("🇻🇳  Tiếng Việt (Mặc định)", "vi")
-        self.cbo_lang.addItem("🇬🇧  English", "en")
+        self.cbo_lang.addItem("Tiếng việt (mặc định)", "vi")
+        self.cbo_lang.addItem("English", "en")
         theme_form.addRow("Ngôn ngữ giao diện (i18n):", self.cbo_lang)
 
         theme_layout.addLayout(theme_form)
@@ -199,7 +228,7 @@ class SettingsDialog(QDialog):
         pv_layout = QVBoxLayout(preview_card)
         pv_layout.setSpacing(8)
 
-        lbl_pv_title = QLabel("👁️ Xem trước giao diện thực tế:")
+        lbl_pv_title = QLabel("Xem trước giao diện thực tế:")
         lbl_pv_title.setProperty("class", "heading")
         pv_layout.addWidget(lbl_pv_title)
 
@@ -211,11 +240,11 @@ class SettingsDialog(QDialog):
         pv_layout.addWidget(lbl_pv_desc)
 
         pv_btn_row = QHBoxLayout()
-        pv_btn1 = QPushButton("Nút Điểm Nhấn")
+        pv_btn1 = QPushButton("Nút điểm nhấn")
         pv_btn1.setProperty("class", "btn-primary")
-        pv_btn2 = QPushButton("Nút Thứ Cấp")
+        pv_btn2 = QPushButton("Nút thứ cấp")
         pv_btn2.setProperty("class", "btn-secondary")
-        pv_btn3 = QPushButton("Nút Cảnh Báo")
+        pv_btn3 = QPushButton("Nút cảnh báo")
         pv_btn3.setProperty("class", "btn-danger")
         pv_btn_row.addWidget(pv_btn1)
         pv_btn_row.addWidget(pv_btn2)
@@ -225,7 +254,7 @@ class SettingsDialog(QDialog):
         theme_layout.addWidget(preview_card)
         theme_layout.addStretch()
 
-        self.tab_widget.addTab(tab_theme, "🎨 Giao Diện")
+        self.tab_widget.addTab(tab_theme, "Giao diện")
 
         # =====================================================================
         # TAB 3: THƯ MỤC THEO DÕI (WATCH FOLDER)
@@ -235,7 +264,7 @@ class SettingsDialog(QDialog):
         wf_layout.setContentsMargins(16, 16, 16, 16)
         wf_layout.setSpacing(14)
 
-        lbl_wf_title = QLabel("📂 Tự Động Hóa Với Thư Mục Theo Dõi (Watch Folder)")
+        lbl_wf_title = QLabel("Tự động hóa với thư mục theo dõi (watch folder)")
         lbl_wf_title.setProperty("class", "heading")
         wf_layout.addWidget(lbl_wf_title)
 
@@ -258,7 +287,8 @@ class SettingsDialog(QDialog):
         wf_path_box = QHBoxLayout()
         self.txt_wf_path = QLineEdit()
         self.txt_wf_path.setPlaceholderText("D:\\Videos\\Incoming...")
-        btn_browse_wf = QPushButton("📁 Chọn")
+        btn_browse_wf = QPushButton("Chọn")
+        attach_icon(btn_browse_wf, "folder")
         btn_browse_wf.setProperty("class", "btn-secondary")
         btn_browse_wf.clicked.connect(self._browse_wf_path)
         wf_path_box.addWidget(self.txt_wf_path, 1)
@@ -269,7 +299,8 @@ class SettingsDialog(QDialog):
         wf_out_box = QHBoxLayout()
         self.txt_wf_output = QLineEdit()
         self.txt_wf_output.setPlaceholderText("D:\\Videos\\Processed...")
-        btn_browse_wf_out = QPushButton("📁 Chọn")
+        btn_browse_wf_out = QPushButton("Chọn")
+        attach_icon(btn_browse_wf_out, "folder")
         btn_browse_wf_out.setProperty("class", "btn-secondary")
         btn_browse_wf_out.clicked.connect(self._browse_wf_output)
         wf_out_box.addWidget(self.txt_wf_output, 1)
@@ -278,7 +309,7 @@ class SettingsDialog(QDialog):
 
         # Preset xử lý
         self.cbo_wf_preset = QComboBox()
-        self.cbo_wf_preset.addItem("Chuyển đổi MP4 H.264 (Chuẩn phổ biến)", "mp4_h264")
+        self.cbo_wf_preset.addItem("Chuyển đổi MP4 H.264 (chuẩn phổ biến)", "mp4_h264")
         self.cbo_wf_preset.addItem("Trích xuất âm thanh MP3 192k", "mp3_extract")
         self.cbo_wf_preset.addItem("Nén tối ưu chia sẻ Zalo HD (< 25MB)", "social_zalo")
         self.cbo_wf_preset.addItem("Remux siêu tốc (-c copy trong 1s)", "remux")
@@ -287,7 +318,7 @@ class SettingsDialog(QDialog):
         wf_layout.addLayout(wf_form)
         wf_layout.addStretch()
 
-        self.tab_widget.addTab(tab_wf, "📂 Thư Mục Theo Dõi")
+        self.tab_widget.addTab(tab_wf, "Thư mục theo dõi")
 
         # =====================================================================
         # TAB 4: PHÍM TẮT (SHORTCUTS)
@@ -297,7 +328,7 @@ class SettingsDialog(QDialog):
         sc_layout.setContentsMargins(16, 16, 16, 16)
         sc_layout.setSpacing(12)
 
-        lbl_sc_title = QLabel("⌨️ Danh Mục Phím Tắt Nhanh (Keyboard Shortcuts)")
+        lbl_sc_title = QLabel("Danh mục phím tắt nhanh (keyboard shortcuts)")
         lbl_sc_title.setProperty("class", "heading")
         sc_layout.addWidget(lbl_sc_title)
 
@@ -315,7 +346,7 @@ class SettingsDialog(QDialog):
             ("←  /  →", "Tua lùi hoặc tiến 1 giây (-1s / +1s)", "Trình Cắt Video (Cutter)"),
             ("Shift + ← / →", "Tua lùi hoặc tiến từng khung hình (1 frame ~40ms)", "Trình Cắt Video (Cutter)"),
             ("Ctrl + V", "Tự động dán liên kết media từ bộ nhớ tạm", "Trình Tải Video (Downloader)"),
-            ("▲  /  ▼", "Thay đổi thứ tự ưu tiên các tác vụ đang chờ", "Bảng Hàng Đợi (Job Queue)"),
+            ("/  ", "Thay đổi thứ tự ưu tiên các tác vụ đang chờ", "Bảng Hàng Đợi (Job Queue)"),
         ]
 
         for row_idx, (key, desc, scope) in enumerate(shortcuts):
@@ -330,13 +361,13 @@ class SettingsDialog(QDialog):
             table_sc.setItem(row_idx, 2, item_scope)
 
         sc_layout.addWidget(table_sc)
-        self.tab_widget.addTab(tab_sc, "⌨️ Phím Tắt")
+        self.tab_widget.addTab(tab_sc, "Phím tắt")
 
         layout.addWidget(self.tab_widget)
 
         # Nút Lưu / Đóng
         btn_box = QHBoxLayout()
-        btn_save = QPushButton("💾 Lưu Cài Đặt")
+        btn_save = QPushButton("Lưu cài đặt")
         btn_save.setProperty("class", "btn-primary")
         btn_save.clicked.connect(self._save_values)
 
@@ -348,6 +379,13 @@ class SettingsDialog(QDialog):
         btn_box.addWidget(btn_save)
         btn_box.addWidget(btn_cancel)
         layout.addLayout(btn_box)
+
+    def _check_app_update(self):
+        """Đóng hộp thoại và để thanh cập nhật ở cửa sổ chính báo kết quả."""
+        win = self.parent()
+        if win is not None and hasattr(win, "update_banner"):
+            win.update_banner.check(manual=True)
+            self.accept()
 
     def _load_values(self):
         s = self.config_mgr.get_all()
@@ -453,9 +491,9 @@ class SettingsDialog(QDialog):
         path = self.txt_ffmpeg.text().strip() or PathManager.get_ffmpeg_path()
         ok, msg = PathManager.test_binary(path)
         if ok:
-            QMessageBox.information(self, "FFmpeg Hợp Lệ", f"✅ Khởi chạy thành công:\n{msg}")
+            QMessageBox.information(self, "FFmpeg Hợp Lệ", f"Khởi chạy thành công:\n{msg}")
         else:
-            QMessageBox.warning(self, "FFmpeg Không Hợp Lệ", f"❌ Không thể thực thi file:\n{msg}")
+            QMessageBox.warning(self, "FFmpeg Không Hợp Lệ", f"Không thể thực thi file:\n{msg}")
 
     def _save_values(self):
         new_s = {
@@ -508,14 +546,14 @@ class SettingsDialog(QDialog):
 
     def _update_ytdlp(self):
         self.btn_update_ytdlp.setEnabled(False)
-        self.btn_update_ytdlp.setText("⏳ Đang cập nhật...")
+        self.btn_update_ytdlp.setText("Đang cập nhật...")
         self.update_worker = YtDlpUpdateWorker()
         self.update_worker.finished_signal.connect(self._on_update_done)
         self.update_worker.start()
 
     def _on_update_done(self, success: bool, msg: str):
         self.btn_update_ytdlp.setEnabled(True)
-        self.btn_update_ytdlp.setText("🔄 Cập Nhật yt-dlp Mới Nhất")
+        self.btn_update_ytdlp.setText("Cập Nhật yt-dlp Mới Nhất")
         if success:
             QMessageBox.information(self, "Thành Công", msg)
         else:

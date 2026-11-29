@@ -7,7 +7,7 @@ sinh QSS động, recolor SVG icon và độ tương phản WCAG AA.
 import pytest
 from ui.theme import (
     ThemeManager, ThemeMode, FontSize, ACCENT_PRESETS,
-    DARK_TOKENS, LIGHT_TOKENS, SVG_ICONS
+    DARK_TOKENS, LIGHT_TOKENS, SVG_ICONS, readable_text_on
 )
 
 
@@ -92,17 +92,43 @@ def test_qss_generation():
     tm = ThemeManager.get_instance()
     tm.set_mode(ThemeMode.DARK.value)
     qss_dark = tm.generate_qss()
-    assert "#121418" in qss_dark
-    assert "QTableWidget" in qss_dark
-    assert "QScrollBar" in qss_dark
-    assert "QProgressBar" in qss_dark
-    assert "#EmptyStateWidget" in qss_dark
-    assert "#JobItemWidget" in qss_dark
+    assert DARK_TOKENS["bg_app"] in qss_dark
+    for sel in ("QTableWidget", "QScrollBar", "QProgressBar", "#EmptyStateWidget", "#JobItemWidget", "#Sidebar"):
+        assert sel in qss_dark
+    assert "@" not in qss_dark.replace("@media", ""), "còn token @...@ chưa được thay"
 
     tm.set_mode(ThemeMode.LIGHT.value)
     qss_light = tm.generate_qss()
-    assert "#F8FAFC" in qss_light
-    assert "#0F172A" in qss_light
+    assert LIGHT_TOKENS["bg_app"] in qss_light
+    assert LIGHT_TOKENS["text_main"] in qss_light
+
+
+def test_qss_has_every_token_for_every_theme_and_accent():
+    """Mọi tổ hợp theme x màu nhấn phải render được (thiếu token sẽ ném KeyError)."""
+    tm = ThemeManager.get_instance()
+    for mode in (ThemeMode.DARK.value, ThemeMode.LIGHT.value):
+        tm.set_mode(mode)
+        for name in ACCENT_PRESETS:
+            tm.set_accent_preset(name)
+            assert len(tm.generate_qss()) > 2000
+
+
+def test_button_text_contrast_on_every_accent():
+    """Chữ trên nút chính (nền màu nhấn) phải đọc được ở mọi preset."""
+    from ui.theme import _luminance
+    for name, p in ACCENT_PRESETS.items():
+        txt = readable_text_on(p["accent"])
+        l1, l2 = sorted((_luminance(p["accent"]), _luminance(txt)), reverse=True)
+        assert (l1 + 0.05) / (l2 + 0.05) >= 4.0, f"{name}: tương phản chữ nút quá thấp"
+
+
+def test_status_colors_readable_on_their_background():
+    from ui.theme import _luminance
+    for tokens in (DARK_TOKENS, LIGHT_TOKENS):
+        for k in ("success", "warning", "danger"):
+            fg, bg = tokens[f"{k}_text"], tokens[f"{k}_bg"]
+            l1, l2 = sorted((_luminance(fg), _luminance(bg)), reverse=True)
+            assert (l1 + 0.05) / (l2 + 0.05) >= 4.5, f"{k}_text trên {k}_bg"
 
 
 def test_svg_icon_rendering():

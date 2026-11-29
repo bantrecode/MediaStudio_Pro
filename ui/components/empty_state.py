@@ -11,7 +11,7 @@ from PySide6.QtCore import Qt
 class EmptyStateWidget(QWidget):
     def __init__(
         self,
-        icon: str = "📁",
+        icon: str = "folder",
         title: str = "Chưa có dữ liệu",
         subtitle: str = "Kéo thả file vào đây hoặc bấm nút bên dưới",
         action_text: Optional[str] = "Chọn File...",
@@ -26,10 +26,15 @@ class EmptyStateWidget(QWidget):
         layout.setContentsMargins(20, 24, 20, 24)
         layout.setSpacing(8)
 
-        lbl_icon = QLabel(icon)
-        lbl_icon.setAlignment(Qt.AlignCenter)
-        lbl_icon.setStyleSheet("font-size: 32px; background: transparent;")
-        layout.addWidget(lbl_icon)
+        # icon là TÊN icon SVG (vd "upload", "queue"); giá trị khác (emoji cũ) bị bỏ qua
+        from ui.theme import ThemeManager, SVG_ICONS
+        if icon in SVG_ICONS:
+            self.lbl_icon = QLabel()
+            self.lbl_icon.setAlignment(Qt.AlignCenter)
+            self._icon_name = icon
+            self._refresh_icon()
+            ThemeManager.get_instance().theme_changed.connect(lambda _: self._refresh_icon())
+            layout.addWidget(self.lbl_icon)
 
         lbl_title = QLabel(title)
         lbl_title.setObjectName("EmptyStateTitle")
@@ -47,8 +52,12 @@ class EmptyStateWidget(QWidget):
             self.btn_action = QPushButton(action_text)
             self.btn_action.setProperty("class", "btn-secondary")
             self.btn_action.setCursor(Qt.PointingHandCursor)
-            self.btn_action.setStyleSheet("padding: 5px 14px; font-size: 11px; margin-top: 4px;")
             self.btn_action.clicked.connect(action_callback)
             layout.addWidget(self.btn_action, 0, Qt.AlignCenter)
         else:
             self.btn_action = None
+
+    def _refresh_icon(self):
+        from ui.theme import ThemeManager
+        tm = ThemeManager.get_instance()
+        self.lbl_icon.setPixmap(tm.get_svg_icon(self._icon_name, color=tm.get_tokens()["text_dim"], size=28).pixmap(28, 28))

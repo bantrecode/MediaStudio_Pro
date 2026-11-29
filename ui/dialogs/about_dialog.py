@@ -28,10 +28,10 @@ class AboutDialog(QDialog):
         tokens = ThemeManager.get_instance().get_tokens()
 
         # Header
-        lbl_title = QLabel("🎬 All-in-One Media Studio")
+        lbl_title = QLabel("All-in-One media studio")
         lbl_title.setProperty("class", "heading")
 
-        lbl_ver = QLabel("Phiên bản: 1.0.1 (Enterprise Ultra-Fast Downloader) | Chạy độc lập trên Windows 64-bit")
+        lbl_ver = QLabel("Phiên bản: 1.0.1 (enterprise ultra-Fast downloader) | chạy độc lập trên Windows 64-bit")
         lbl_ver.setProperty("class", "label-accent")
 
         layout.addWidget(lbl_title)

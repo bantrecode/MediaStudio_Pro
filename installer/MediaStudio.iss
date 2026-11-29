@@ -3,7 +3,7 @@
 ; Cài đặt chế độ Non-Admin (%LOCALAPPDATA%\Programs\MediaStudio)
 
 #define MyAppName "MediaStudio Pro"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "MediaStudio"
 #define MyAppURL "https://github.com/MediaStudio/MediaStudio"
 #define MyAppExeName "MediaStudio.exe"
@@ -65,3 +65,11 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\{#MyApp
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+; Khi app tự cập nhật (chạy im lặng với /RELAUNCH=1) thì mở lại ngay sau khi cài xong
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: IsRelaunch
+
+[Code]
+function IsRelaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;

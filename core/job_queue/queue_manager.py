@@ -100,6 +100,9 @@ class QueueManager:
 
             if job.status == JobStatus.RUNNING and job._pause_event:
                 job._pause_event.clear()  # Báo dừng luồng
+                # Đóng băng thật sự tiến trình ffmpeg/yt-dlp (trước đây chỉ đổi trạng thái)
+                if job._runner_handle and hasattr(job._runner_handle, "pause"):
+                    job._runner_handle.pause()
                 job.status = JobStatus.PAUSED
                 if self.on_job_updated:
                     self.on_job_updated(job)
@@ -115,6 +118,8 @@ class QueueManager:
 
             if job._pause_event:
                 job._pause_event.set()  # Đánh thức luồng
+                if job._runner_handle and hasattr(job._runner_handle, "resume"):
+                    job._runner_handle.resume()
                 job.status = JobStatus.RUNNING
             else:
                 job.status = JobStatus.PENDING

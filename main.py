@@ -63,11 +63,12 @@ def main():
     queue_mgr = QueueManager.get_instance(max_concurrent=max_concurrent)
 
     # 3. Đăng ký danh sách các Module
+    # Thứ tự theo quy trình làm việc: Tải -> Cắt -> Ghép -> Chuyển đổi
     modules = [
-        ConverterModule(),   # Phase 1: Module 4
-        DownloaderModule(),  # Phase 2: Module 1
-        MergerModule(),      # Phase 3: Module 3
-        CutterModule(),      # Phase 4: Module 2
+        DownloaderModule(),
+        CutterModule(),
+        MergerModule(),
+        ConverterModule(),
     ]
 
     for mod in modules:

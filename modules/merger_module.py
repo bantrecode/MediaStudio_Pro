@@ -29,11 +29,11 @@ class MergerModule(BaseModule):
 
     @property
     def display_name(self) -> str:
-        return "Ghép & Nối Video"
+        return "Ghép video"
 
     @property
     def icon(self) -> str:
-        return "🔗"
+        return ""
 
     @property
     def description(self) -> str:

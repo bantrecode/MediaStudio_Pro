@@ -25,11 +25,11 @@ class CutterModule(BaseModule):
 
     @property
     def display_name(self) -> str:
-        return "Cắt Video Nhanh"
+        return "Cắt video"
 
     @property
     def icon(self) -> str:
-        return "✂️"
+        return ""
 
     @property
     def description(self) -> str:

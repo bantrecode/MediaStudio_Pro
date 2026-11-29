@@ -184,6 +184,7 @@ class MergerEngine:
         for info in videos_info:
             cmd.extend(["-i", info["file_path"]])
 
+        needs_shortest = False
         has_bgm = bool(bgm_path and os.path.exists(bgm_path))
         bgm_index = n_videos if has_bgm else -1
         if has_bgm:
@@ -240,8 +241,11 @@ class MergerEngine:
             orig_v = max(0.0, min(1.0, orig_volume))
 
             if orig_v <= 0.001:
-                # Video gốc bị tắt tiếng: chỉ dùng BGM với âm lượng chọn
+                # Video gốc bị tắt tiếng: chỉ dùng BGM với âm lượng chọn.
+                # Phải "nuốt" merged_a, nếu không concat báo output chưa kết nối -> ffmpeg lỗi.
+                filters.append("[merged_a]anullsink")
                 filters.append(f"[{bgm_index}:a:0]volume={bgm_v:.2f},aresample=48000,aformat=channel_layouts=stereo[final_a]")
+                needs_shortest = True
             else:
                 # Trộn audio video gốc với BGM bằng amix
                 filters.append(f"[merged_a]volume={orig_v:.2f}[orig_scaled]")
@@ -255,6 +259,9 @@ class MergerEngine:
 
         cmd.extend(["-filter_complex", ";".join(filters)])
         cmd.extend(["-map", final_v_label, "-map", final_a_label])
+        if needs_shortest:
+            # BGM lặp vô hạn (-stream_loop -1) và là nguồn audio duy nhất -> cắt theo video
+            cmd.append("-shortest")
 
         # Bộ mã hóa Video (GPU hoặc CPU)
         selected_vcodec = "libx264"
@@ -271,7 +278,10 @@ class MergerEngine:
             cmd.extend(["-c:v", "h264_amf", "-rc", "cqp", "-qp_i", str(crf), "-qp_p", str(crf), "-quality", "balanced"])
         else:
             hw = GPUDetector.get_hardware_profile()
-            cpu_preset = hw["recommended_preset"] if preset == "medium" else preset
+            # recommended_preset có thể là preset NVENC (vd 'p4') -> không hợp lệ với libx264
+            rec = hw.get("recommended_preset", "veryfast")
+            valid_x264 = {"ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow"}
+            cpu_preset = (rec if rec in valid_x264 else "veryfast") if preset == "medium" else preset
             cmd.extend(["-c:v", "libx264", "-crf", str(crf), "-preset", cpu_preset])
             if hw.get("recommended_threads", 0) > 0:
                 cmd.extend(["-threads", str(hw["recommended_threads"])])

@@ -28,6 +28,7 @@ hiddenimports = [
     'PySide6.QtNetwork',
     'PySide6.QtMultimedia',
     'PySide6.QtMultimediaWidgets',
+    'PySide6.QtSvg',
     'psutil',
     'sqlite3',
     'urllib.request',

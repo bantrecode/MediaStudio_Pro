@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt
 
 
 class PlaceholderView(QWidget):
-    def __init__(self, title: str, subtitle: str, features: list, icon: str = "🚀", parent=None):
+    def __init__(self, title: str, subtitle: str, features: list, icon: str = "", parent=None):
         super().__init__(parent)
         self.title = title
         self.subtitle = subtitle
@@ -53,7 +53,7 @@ class PlaceholderView(QWidget):
         card_layout.addWidget(sep)
 
         # Danh sách tính năng sẽ có
-        lbl_feat_title = QLabel("Tính Năng Sẽ Tích Hợp:")
+        lbl_feat_title = QLabel("Tính năng sẽ tích hợp:")
         lbl_feat_title.setProperty("class", "label-accent")
         card_layout.addWidget(lbl_feat_title)
 

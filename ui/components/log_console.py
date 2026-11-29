@@ -31,17 +31,17 @@ class LogConsole(QWidget):
         # Header của Console
         header = QHBoxLayout()
 
-        lbl_title = QLabel("📋 Nhật Ký Hệ Thống (Console Logs)")
+        lbl_title = QLabel("Nhật Ký Hệ Thống (Console Logs)")
         lbl_title.setProperty("class", "heading")
         lbl_title.setStyleSheet("font-size: 12px;")
 
-        self.btn_export = QPushButton("📤 Xuất Log Báo Lỗi")
+        self.btn_export = QPushButton("Xuất Log Báo Lỗi")
         self.btn_export.setProperty("class", "btn-secondary")
         self.btn_export.setStyleSheet("padding: 2px 8px; font-size: 11px;")
         self.btn_export.setCursor(Qt.PointingHandCursor)
         self.btn_export.clicked.connect(self._export_log_file)
 
-        self.btn_open_folder = QPushButton("📂 Mở Thư Mục Log")
+        self.btn_open_folder = QPushButton("Mở Thư Mục Log")
         self.btn_open_folder.setProperty("class", "btn-secondary")
         self.btn_open_folder.setStyleSheet("padding: 2px 8px; font-size: 11px;")
         self.btn_open_folder.setCursor(Qt.PointingHandCursor)
@@ -53,7 +53,7 @@ class LogConsole(QWidget):
         self.btn_clear.setCursor(Qt.PointingHandCursor)
         self.btn_clear.clicked.connect(self.clear_logs)
 
-        self.btn_toggle = QPushButton("Thu gọn ▲")
+        self.btn_toggle = QPushButton("Thu gọn ")
         self.btn_toggle.setProperty("class", "btn-secondary")
         self.btn_toggle.setStyleSheet("padding: 2px 8px; font-size: 11px;")
         self.btn_toggle.setCursor(Qt.PointingHandCursor)
@@ -109,11 +109,11 @@ class LogConsole(QWidget):
     def toggle_collapse(self):
         if self.is_expanded:
             self.log_text.hide()
-            self.btn_toggle.setText("Mở rộng ▼")
+            self.btn_toggle.setText("Mở rộng ")
             self.is_expanded = False
         else:
             self.log_text.show()
-            self.btn_toggle.setText("Thu gọn ▲")
+            self.btn_toggle.setText("Thu gọn ")
             self.is_expanded = True
 
     def _export_log_file(self):

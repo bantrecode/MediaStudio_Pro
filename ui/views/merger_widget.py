@@ -27,6 +27,7 @@ from core.system import format_bytes, clean_unicode_filename
 from core.config import ConfigManager
 from core.gpu import GPUDetector
 from core.job_queue.job_model import Job
+from ui.components.page import attach_icon, make_page_header
 
 
 class MergerProbeWorker(QThread):
@@ -88,7 +89,7 @@ class MergerWidget(QWidget):
         outer_layout.setSpacing(0)
 
         container = QWidget()
-        container.setMaximumWidth(1100)
+        container.setMaximumWidth(960)
         container_layout = QVBoxLayout(container)
         container_layout.setContentsMargins(18, 16, 18, 16)
         container_layout.setSpacing(14)
@@ -98,12 +99,7 @@ class MergerWidget(QWidget):
         outer_layout.addStretch(1)
 
         # 1. Header
-        header = QHBoxLayout()
-        lbl_title = QLabel("🔗 Ghép & Nối Video (Video Merger)")
-        lbl_title.setProperty("class", "heading")
-        header.addWidget(lbl_title)
-        header.addStretch()
-        container_layout.addLayout(header)
+        container_layout.addWidget(make_page_header("Ghép video", "Nối nhiều video theo thứ tự, tự đồng bộ kích thước và âm thanh, có thể thêm nhạc nền."))
 
         # 2. Card Danh sách video
         card_list = QFrame()
@@ -113,27 +109,33 @@ class MergerWidget(QWidget):
 
         # Toolbar các nút thao tác
         tb_layout = QHBoxLayout()
-        btn_add_files = QPushButton("📁 Thêm Video...")
+        btn_add_files = QPushButton("Thêm video...")
+        attach_icon(btn_add_files, "plus")
         btn_add_files.setProperty("class", "btn-secondary")
         btn_add_files.clicked.connect(self._add_files)
 
-        btn_add_folder = QPushButton("📂 Thêm Thư Mục...")
+        btn_add_folder = QPushButton("Thêm thư mục...")
+        attach_icon(btn_add_folder, "folder")
         btn_add_folder.setProperty("class", "btn-secondary")
         btn_add_folder.clicked.connect(self._add_folder)
 
-        btn_up = QPushButton("⬆️ Lên Trên")
+        btn_up = QPushButton("Lên trên")
+        attach_icon(btn_up, "arrow_up")
         btn_up.setProperty("class", "btn-secondary")
         btn_up.clicked.connect(self._move_up)
 
-        btn_down = QPushButton("⬇️ Xuống Dưới")
+        btn_down = QPushButton("Xuống dưới")
+        attach_icon(btn_down, "arrow_down")
         btn_down.setProperty("class", "btn-secondary")
         btn_down.clicked.connect(self._move_down)
 
-        btn_remove = QPushButton("🗑️ Xóa")
+        btn_remove = QPushButton("Xóa")
+        attach_icon(btn_remove, "trash")
         btn_remove.setProperty("class", "btn-secondary")
         btn_remove.clicked.connect(self._remove_selected)
 
-        btn_clear = QPushButton("🧹 Xóa Hết")
+        btn_clear = QPushButton("Xóa hết")
+        attach_icon(btn_clear, "trash")
         btn_clear.setProperty("class", "btn-secondary")
         btn_clear.clicked.connect(self._clear_all)
 
@@ -160,15 +162,16 @@ class MergerWidget(QWidget):
         self.table_videos.setMaximumHeight(260)
 
         self.empty_state = EmptyStateWidget(
-            icon="🔗",
-            title="Chưa có video nào để ghép",
-            subtitle="Kéo thả từ 2 video trở lên vào đây hoặc bấm nút bên dưới",
-            action_text="📁 Thêm Video Ghép...",
+            icon="upload",
+            title="Thả video cần ghép vào đây",
+            subtitle="Cần ít nhất 2 video. Thứ tự trong danh sách là thứ tự khi ghép.",
+            action_text="Thêm video...",
             action_callback=self._add_files
         )
 
         self.table_stack = QStackedWidget()
-        self.table_stack.setMinimumHeight(150)
+        self.table_stack.setMinimumHeight(190)
+        self.table_stack.setMaximumHeight(300)
         self.table_stack.setMaximumHeight(260)
         self.table_stack.addWidget(self.empty_state)
         self.table_stack.addWidget(self.table_videos)
@@ -177,7 +180,7 @@ class MergerWidget(QWidget):
         list_layout.addWidget(self.table_stack)
 
         # Banner trạng thái tương thích
-        self.lbl_compat_status = QLabel("💡 Kéo thả hoặc bấm 'Thêm Video' để bắt đầu. Cần tối thiểu 2 video để ghép.")
+        self.lbl_compat_status = QLabel("Cần tối thiểu 2 video để ghép.")
         self.lbl_compat_status.setProperty("class", "label-muted")
         self.lbl_compat_status.setStyleSheet("font-size: 13px; padding: 4px 0;")
         self.lbl_compat_status.setWordWrap(True)
@@ -191,7 +194,7 @@ class MergerWidget(QWidget):
         set_layout = QVBoxLayout(card_settings)
         set_layout.setSpacing(12)
 
-        lbl_set_title = QLabel("⚙️ Cấu Hình Ghép & Tương Thích")
+        lbl_set_title = QLabel("Cấu hình ghép & tương thích")
         lbl_set_title.setProperty("class", "subheading")
         set_layout.addWidget(lbl_set_title)
 
@@ -202,9 +205,9 @@ class MergerWidget(QWidget):
         vbox_mode = QVBoxLayout()
         vbox_mode.addWidget(QLabel("Chế độ ghép:"))
         self.cbo_merge_mode = QComboBox()
-        self.cbo_merge_mode.addItem("⚡ Tự động (Ưu tiên Ghép Nhanh nếu tương thích)", "auto")
-        self.cbo_merge_mode.addItem("🚀 Bắt buộc Ghép Nhanh (Lossless Copy)", "force_copy")
-        self.cbo_merge_mode.addItem("🔄 Luôn Mã Hóa Lại (Chuẩn hóa toàn bộ)", "force_reencode")
+        self.cbo_merge_mode.addItem("Tự động (ưu tiên ghép nhanh nếu tương thích)", "auto")
+        self.cbo_merge_mode.addItem("Bắt buộc ghép nhanh (Lossless Copy)", "force_copy")
+        self.cbo_merge_mode.addItem("Luôn mã hóa lại (Chuẩn hóa toàn bộ)", "force_reencode")
         self.cbo_merge_mode.currentIndexChanged.connect(self._on_settings_changed)
         vbox_mode.addWidget(self.cbo_merge_mode)
         grid1.addLayout(vbox_mode)
@@ -213,9 +216,9 @@ class MergerWidget(QWidget):
         vbox_aspect = QVBoxLayout()
         vbox_aspect.addWidget(QLabel("Xử lý kích thước khác nhau:"))
         self.cbo_aspect = QComboBox()
-        self.cbo_aspect.addItem("⬛ Letterbox (Viền đen, giữ trọn khung)", "letterbox")
-        self.cbo_aspect.addItem("🔍 Crop (Phóng to cắt cạnh, lấp đầy khung)", "crop")
-        self.cbo_aspect.addItem("↔️ Stretch (Kéo dãn toàn màn hình)", "stretch")
+        self.cbo_aspect.addItem("Letterbox (Viền đen, giữ trọn khung)", "letterbox")
+        self.cbo_aspect.addItem("Crop (Phóng to cắt cạnh, lấp đầy khung)", "crop")
+        self.cbo_aspect.addItem("↔Stretch (Kéo dãn toàn màn hình)", "stretch")
         vbox_aspect.addWidget(self.cbo_aspect)
         grid1.addLayout(vbox_aspect)
 
@@ -253,8 +256,8 @@ class MergerWidget(QWidget):
         self.cbo_gpu = QComboBox()
         best_gpu = GPUDetector.get_best_encoder()
         gpu_name = best_gpu.get("name", "Không có GPU rời") if best_gpu else "Không có GPU rời"
-        self.cbo_gpu.addItem(f"⚡ GPU: {gpu_name}", True)
-        self.cbo_gpu.addItem("💻 Chỉ dùng CPU (libx264)", False)
+        self.cbo_gpu.addItem(f"GPU: {gpu_name}", True)
+        self.cbo_gpu.addItem("Chỉ dùng CPU (libx264)", False)
         vbox_gpu.addWidget(self.cbo_gpu)
         grid2.addLayout(vbox_gpu)
 
@@ -279,7 +282,7 @@ class MergerWidget(QWidget):
         bgm_layout = QVBoxLayout(card_bgm)
         bgm_layout.setSpacing(10)
 
-        self.chk_enable_bgm = QCheckBox("🎵 Lồng Nhạc Nền (Background Music - BGM)")
+        self.chk_enable_bgm = QCheckBox("Thêm nhạc nền")
         self.chk_enable_bgm.setProperty("class", "label-accent")
         self.chk_enable_bgm.setStyleSheet("font-weight: 600; font-size: 14px;")
         self.chk_enable_bgm.toggled.connect(self._toggle_bgm_controls)
@@ -295,7 +298,8 @@ class MergerWidget(QWidget):
         bgm_file_row = QHBoxLayout()
         self.txt_bgm_file = QLineEdit()
         self.txt_bgm_file.setPlaceholderText("Chọn file âm thanh nhạc nền (MP3, WAV, M4A, AAC)...")
-        btn_browse_bgm = QPushButton("📁 Chọn Nhạc...")
+        btn_browse_bgm = QPushButton("Chọn nhạc...")
+        attach_icon(btn_browse_bgm, "music")
         btn_browse_bgm.setProperty("class", "btn-secondary")
         btn_browse_bgm.clicked.connect(self._browse_bgm_file)
         bgm_file_row.addWidget(self.txt_bgm_file)
@@ -334,7 +338,7 @@ class MergerWidget(QWidget):
         chk_row = QHBoxLayout()
         self.chk_mute_orig = QCheckBox("Tắt hẳn âm thanh video gốc (Chỉ giữ nhạc nền)")
         self.chk_mute_orig.toggled.connect(self._on_mute_orig_toggled)
-        self.chk_loop_bgm = QCheckBox("Lặp lại nhạc nền nếu video dài hơn bài hát (Loop BGM)")
+        self.chk_loop_bgm = QCheckBox("Lặp lại nhạc nền nếu video dài hơn bài hát (loop BGM)")
         self.chk_loop_bgm.setChecked(True)
         chk_row.addWidget(self.chk_mute_orig)
         chk_row.addWidget(self.chk_loop_bgm)
@@ -358,7 +362,8 @@ class MergerWidget(QWidget):
         default_dir = self.config_mgr.get("download_dir", str(Path.home() / "Downloads"))
         self.txt_out_dir.setText(default_dir)
 
-        btn_browse_out = QPushButton("📁 Chọn Thư Mục...")
+        btn_browse_out = QPushButton("Chọn thư mục...")
+        attach_icon(btn_browse_out, "folder")
         btn_browse_out.setProperty("class", "btn-secondary")
         btn_browse_out.clicked.connect(self._browse_output_dir)
 
@@ -374,10 +379,9 @@ class MergerWidget(QWidget):
         name_row.addWidget(self.txt_out_name)
         out_layout.addLayout(name_row)
 
-        self.btn_submit = QPushButton("🚀 Bắt Đầu Ghép Video (Thêm vào Hàng Đợi)")
+        self.btn_submit = QPushButton("Bắt đầu ghép video")
         self.btn_submit.setProperty("class", "btn-primary")
-        self.btn_submit.setMinimumHeight(44)
-        self.btn_submit.setStyleSheet("font-size: 15px; font-weight: bold;")
+        self.btn_submit.setMinimumHeight(40)
         self.btn_submit.clicked.connect(self._submit_to_queue)
         out_layout.addWidget(self.btn_submit)
 
@@ -443,7 +447,7 @@ class MergerWidget(QWidget):
         if not new_paths:
             return
 
-        self.lbl_compat_status.setText("⏳ Đang phân tích thông số kỹ thuật của video bằng ffprobe...")
+        self.lbl_compat_status.setText("Đang phân tích thông số kỹ thuật của video bằng ffprobe...")
         self.probe_worker = MergerProbeWorker(new_paths)
         self.probe_worker.probe_finished.connect(self._on_probe_finished)
         self.probe_worker.start()
@@ -528,7 +532,7 @@ class MergerWidget(QWidget):
     def _check_and_update_compatibility(self):
         n = len(self.video_list)
         if n < 2:
-            self.lbl_compat_status.setText("💡 Cần tối thiểu 2 video để ghép. Hãy thêm video vào danh sách.")
+            self.lbl_compat_status.setText("Cần tối thiểu 2 video để ghép. Hãy thêm video vào danh sách.")
             self.lbl_compat_status.setProperty("class", "label-muted")
             self.lbl_compat_status.style().unpolish(self.lbl_compat_status)
             self.lbl_compat_status.style().polish(self.lbl_compat_status)
@@ -541,14 +545,14 @@ class MergerWidget(QWidget):
         compatible, msg = MergerEngine.check_compatibility(self.video_list)
         if compatible:
             self.lbl_compat_status.setText(
-                f"✅ Đã chọn {n} video (Tổng thời lượng: ~{dur_str}).\n"
-                f"⚡ {msg}"
+                f"Đã chọn {n} video (Tổng thời lượng: ~{dur_str}).\n"
+                f"{msg}"
             )
             self.lbl_compat_status.setProperty("class", "label-success")
         else:
             self.lbl_compat_status.setText(
-                f"ℹ️ Đã chọn {n} video (Tổng thời lượng: ~{dur_str}).\n"
-                f"🔄 {msg}\n"
+                f"ℹĐã chọn {n} video (Tổng thời lượng: ~{dur_str}).\n"
+                f"{msg}\n"
                 f"App sẽ tự động áp dụng chế độ Ghép Chuẩn Hóa (Mã hóa lại) để video đồng bộ hoàn hảo."
             )
             self.lbl_compat_status.setProperty("class", "label-warning")
@@ -670,7 +674,7 @@ class MergerWidget(QWidget):
 
         job = Job(
             module_id="merger",
-            name=f"Ghép {len(self.video_list)} clips ➔ {clean_name}",
+            name=f"Ghép {len(self.video_list)} clips → {clean_name}",
             output_path=final_output_path,
             params=job_params
         )
@@ -680,7 +684,7 @@ class MergerWidget(QWidget):
         QMessageBox.information(
             self, "Thành Công",
             f"Đã thêm tác vụ ghép video vào Hàng Đợi (Job Queue)!\n"
-            f"Chế độ áp dụng: {'⚡ Ghép Nhanh Copy' if actual_mode == 'copy' else '🔄 Ghép Chuẩn Hóa (Mã hóa lại)'}\n"
+            f"Chế độ áp dụng: {'Ghép Nhanh Copy' if actual_mode == 'copy' else 'Ghép Chuẩn Hóa (Mã hóa lại)'}\n"
             f"Theo dõi tiến trình ở bảng Hàng Đợi bên dưới."
         )
 

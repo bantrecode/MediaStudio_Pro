@@ -27,6 +27,7 @@ from core.system import format_bytes, clean_unicode_filename
 from core.config import ConfigManager
 from core.gpu import GPUDetector
 from core.job_queue.job_model import Job
+from ui.components.page import attach_icon, make_page_header
 
 
 class MediaProbeWorker(QThread):
@@ -83,7 +84,7 @@ class ConverterWidget(QWidget):
         outer_layout.setSpacing(0)
 
         container = QWidget()
-        container.setMaximumWidth(1100)
+        container.setMaximumWidth(960)
         container_layout = QVBoxLayout(container)
         container_layout.setContentsMargins(18, 16, 18, 16)
         container_layout.setSpacing(12)
@@ -93,12 +94,7 @@ class ConverterWidget(QWidget):
         outer_layout.addStretch(1)
 
         # 1. Header
-        header = QHBoxLayout()
-        lbl_title = QLabel("🔄 Chuyển Đổi & Nén Media")
-        lbl_title.setProperty("class", "heading")
-        header.addWidget(lbl_title)
-        header.addStretch()
-        container_layout.addLayout(header)
+        container_layout.addWidget(make_page_header("Chuyển đổi & nén", "Đổi định dạng, nén dung lượng hoặc tách âm thanh. Xử lý được cả nhiều file một lúc."))
 
         # 2. Card Chọn file / Quét thư mục
         card_input = QFrame()
@@ -110,21 +106,24 @@ class ConverterWidget(QWidget):
         mode_row = QHBoxLayout()
         self.rad_single = QRadioButton("Chọn một hoặc nhiều file")
         self.rad_single.setChecked(True)
-        self.rad_batch = QRadioButton("Quét toàn bộ thư mục (Batch Mode)")
+        self.rad_batch = QRadioButton("Quét toàn bộ thư mục")
         
         mode_group = QButtonGroup(self)
         mode_group.addButton(self.rad_single)
         mode_group.addButton(self.rad_batch)
 
-        btn_browse_files = QPushButton("📁 Chọn File...")
+        btn_browse_files = QPushButton("Chọn file...")
+        attach_icon(btn_browse_files, "plus")
         btn_browse_files.setProperty("class", "btn-secondary")
         btn_browse_files.clicked.connect(self._browse_files)
 
-        btn_browse_dir = QPushButton("📂 Quét Thư Mục...")
+        btn_browse_dir = QPushButton("Quét thư mục...")
+        attach_icon(btn_browse_dir, "folder")
         btn_browse_dir.setProperty("class", "btn-secondary")
         btn_browse_dir.clicked.connect(self._browse_directory)
 
-        btn_clear_list = QPushButton("🗑️ Xóa Danh Sách")
+        btn_clear_list = QPushButton("Xóa danh sách")
+        attach_icon(btn_clear_list, "trash")
         btn_clear_list.setProperty("class", "btn-secondary")
         btn_clear_list.clicked.connect(self._clear_files)
 
@@ -147,15 +146,16 @@ class ConverterWidget(QWidget):
         self.table_files.setMinimumHeight(110)
 
         self.empty_state = EmptyStateWidget(
-            icon="🔄",
-            title="Chưa có file nào trong danh sách chuyển đổi",
-            subtitle="Kéo thả video/audio vào đây hoặc bấm nút bên dưới để chọn file",
-            action_text="📁 Chọn File Chuyển Đổi...",
+            icon="upload",
+            title="Thả file vào đây",
+            subtitle="Video hoặc audio, nhiều file cùng lúc. Hoặc bấm nút bên dưới để chọn.",
+            action_text="Chọn file...",
             action_callback=self._browse_files
         )
 
         self.table_stack = QStackedWidget()
-        self.table_stack.setMinimumHeight(120)
+        self.table_stack.setMinimumHeight(180)
+        self.table_stack.setMaximumHeight(300)
         self.table_stack.setMaximumHeight(200)
         self.table_stack.addWidget(self.empty_state)
         self.table_stack.addWidget(self.table_files)
@@ -172,7 +172,7 @@ class ConverterWidget(QWidget):
 
         # Hàng 1: Định dạng đích & Chế độ chuyển đổi
         row_fmt = QHBoxLayout()
-        lbl_fmt = QLabel("Định Dạng Đích:")
+        lbl_fmt = QLabel("Định dạng đích:")
         lbl_fmt.setProperty("class", "label-muted")
         lbl_fmt.setStyleSheet("font-weight: 500;")
         self.cbo_format = QComboBox()
@@ -182,20 +182,20 @@ class ConverterWidget(QWidget):
         ])
         self.cbo_format.currentIndexChanged.connect(self._on_format_changed)
 
-        lbl_mode = QLabel("Chế Độ Xử Lý:")
+        lbl_mode = QLabel("Chế độ xử lý:")
         lbl_mode.setProperty("class", "label-muted")
         lbl_mode.setStyleSheet("font-weight: 500; margin-left: 16px;")
         self.cbo_mode = QComboBox()
-        self.cbo_mode.addItem("Smart Compress (CRF H.264/H.265)", "reencode")
-        self.cbo_mode.addItem("Remux Siêu Tốc (-c copy, đổi container trong 1s)", "remux")
-        self.cbo_mode.addItem("Preset Tối Ưu Mạng Xã Hội", "preset")
+        self.cbo_mode.addItem("Nén thông minh (chọn mức CRF)", "reencode")
+        self.cbo_mode.addItem("Đổi container, không mã hóa lại (nhanh nhất)", "remux")
+        self.cbo_mode.addItem("Cấu hình sẵn cho mạng xã hội", "preset")
         self.cbo_mode.currentIndexChanged.connect(self._on_mode_changed)
 
         self.cbo_presets = QComboBox()
-        self.cbo_presets.addItem("TikTok / Reels (Dọc / Chuẩn H.264)", "tiktok")
+        self.cbo_presets.addItem("TikTok / Reels (H.264, chất lượng cao)", "tiktok")
         self.cbo_presets.addItem("YouTube (Full HD 1080p)", "youtube")
-        self.cbo_presets.addItem("Zalo / Messenger (Ép < 25MB)", "zalo_25mb")
-        self.cbo_presets.addItem("Discord (Ép < 10MB)", "discord_10mb")
+        self.cbo_presets.addItem("Zalo / Messenger (dưới 25 MB)", "zalo_25mb")
+        self.cbo_presets.addItem("Discord (dưới 10 MB)", "discord_10mb")
         self.cbo_presets.setVisible(False)
         self.cbo_presets.currentIndexChanged.connect(self._update_estimated_size)
 
@@ -213,45 +213,45 @@ class ConverterWidget(QWidget):
         box_custom_layout.setSpacing(8)
 
         row_codec = QHBoxLayout()
-        lbl_codec = QLabel("Chuẩn Mã Hóa:")
+        lbl_codec = QLabel("Chuẩn mã hóa:")
         lbl_codec.setProperty("class", "label-muted")
         self.cbo_codec = QComboBox()
-        self.cbo_codec.addItem("H.264 (Độ tương thích cao)", "h264")
-        self.cbo_codec.addItem("H.265 / HEVC (Nén giảm dung lượng sâu)", "hevc")
+        self.cbo_codec.addItem("H.264 (tương thích rộng)", "h264")
+        self.cbo_codec.addItem("H.265 (file nhỏ hơn)", "hevc")
 
-        lbl_res = QLabel("Độ Phân Giải:")
+        lbl_res = QLabel("Độ phân giải:")
         lbl_res.setProperty("class", "label-muted")
         lbl_res.setStyleSheet("margin-left: 16px;")
         self.cbo_res = QComboBox()
-        self.cbo_res.addItem("Giữ nguyên gốc (Original)", "original")
-        self.cbo_res.addItem("4K Ultra HD (3840x2160)", "4k")
+        self.cbo_res.addItem("Giữ nguyên gốc", "original")
+        self.cbo_res.addItem("4K (3840x2160)", "4k")
         self.cbo_res.addItem("Full HD (1920x1080)", "1080p")
         self.cbo_res.addItem("HD (1280x720)", "720p")
         self.cbo_res.addItem("SD (854x480)", "480p")
         self.cbo_res.currentIndexChanged.connect(self._update_estimated_size)
 
-        lbl_gpu = QLabel("Tăng Tốc:")
+        lbl_gpu = QLabel("Tăng tốc:")
         lbl_gpu.setProperty("class", "label-muted")
         lbl_gpu.setStyleSheet("margin-left: 16px;")
         self.cbo_gpu = QComboBox()
-        self.cbo_gpu.addItem("Tự động (Auto GPU)", "auto")
+        self.cbo_gpu.addItem("Tự động", "auto")
         self.cbo_gpu.addItem("NVIDIA NVENC", "nvidia")
         self.cbo_gpu.addItem("Intel QSV", "intel")
         self.cbo_gpu.addItem("AMD AMF", "amd")
-        self.cbo_gpu.addItem("CPU Software", "cpu")
+        self.cbo_gpu.addItem("Chỉ dùng CPU", "cpu")
 
         row_codec.addWidget(lbl_codec)
-        row_codec.addWidget(self.cbo_codec)
+        row_codec.addWidget(self.cbo_codec, 1)
         row_codec.addWidget(lbl_res)
-        row_codec.addWidget(self.cbo_res)
+        row_codec.addWidget(self.cbo_res, 1)
         row_codec.addWidget(lbl_gpu)
-        row_codec.addWidget(self.cbo_gpu)
+        row_codec.addWidget(self.cbo_gpu, 1)
         row_codec.addStretch()
         box_custom_layout.addLayout(row_codec)
 
         # Thanh trượt CRF
         row_crf = QHBoxLayout()
-        lbl_crf_title = QLabel("Mức Nén (CRF):")
+        lbl_crf_title = QLabel("Mức nén (CRF):")
         lbl_crf_title.setProperty("class", "label-muted")
 
         self.slider_crf = QSlider(Qt.Horizontal)
@@ -276,28 +276,28 @@ class ConverterWidget(QWidget):
         box_audio_layout.setContentsMargins(0, 0, 0, 0)
         box_audio_layout.setSpacing(12)
 
-        lbl_abitrate = QLabel("Chất Lượng (Bitrate):")
+        lbl_abitrate = QLabel("Chất lượng (bitrate):")
         lbl_abitrate.setProperty("class", "label-muted")
         self.cbo_abitrate = QComboBox()
-        self.cbo_abitrate.addItem("320 kbps (Cực cao - Studio / Lossy Max)", 320)
+        self.cbo_abitrate.addItem("320 kbps (cực cao - studio / lossy max)", 320)
         self.cbo_abitrate.addItem("256 kbps (Rất cao)", 256)
         self.cbo_abitrate.addItem("192 kbps (Chuẩn cao - Khuyên dùng)", 192)
         self.cbo_abitrate.addItem("128 kbps (Phổ thông / Tiết kiệm)", 128)
         self.cbo_abitrate.setCurrentIndex(2)
         self.cbo_abitrate.currentIndexChanged.connect(self._update_estimated_size)
 
-        lbl_achannels = QLabel("Kênh Âm Thanh:")
+        lbl_achannels = QLabel("Kênh âm thanh:")
         lbl_achannels.setProperty("class", "label-muted")
         self.cbo_achannels = QComboBox()
-        self.cbo_achannels.addItem("Stereo (2 Kênh)", 2)
-        self.cbo_achannels.addItem("Mono (1 Kênh - Giọng nói)", 1)
+        self.cbo_achannels.addItem("Stereo (2 kênh)", 2)
+        self.cbo_achannels.addItem("Mono (1 kênh - giọng nói)", 1)
 
-        lbl_asample = QLabel("Tần Số:")
+        lbl_asample = QLabel("Tần số:")
         lbl_asample.setProperty("class", "label-muted")
         self.cbo_asample = QComboBox()
         self.cbo_asample.addItem("Giữ nguyên gốc", 0)
-        self.cbo_asample.addItem("48,000 Hz (Chuẩn Studio)", 48000)
-        self.cbo_asample.addItem("44,100 Hz (Chuẩn CD)", 44100)
+        self.cbo_asample.addItem("48,000 hz (Chuẩn studio)", 48000)
+        self.cbo_asample.addItem("44,100 hz (Chuẩn CD)", 44100)
 
         box_audio_layout.addWidget(lbl_abitrate)
         box_audio_layout.addWidget(self.cbo_abitrate, 1)
@@ -309,7 +309,7 @@ class ConverterWidget(QWidget):
         cfg_layout.addWidget(self.box_audio_opts)
 
         # Hàng hiển thị ước tính dung lượng đầu ra
-        self.lbl_estimate = QLabel("📊 Ước tính dung lượng: Chưa có file nào được chọn.")
+        self.lbl_estimate = QLabel("Ước tính dung lượng: chưa có file nào được chọn.")
         self.lbl_estimate.setProperty("class", "label-success")
         self.lbl_estimate.setStyleSheet("font-size: 11px; padding: 4px 0;")
         cfg_layout.addWidget(self.lbl_estimate)
@@ -318,21 +318,22 @@ class ConverterWidget(QWidget):
 
         # 4. Card Thư mục xuất kết quả & Nút Submit Job
         action_row = QHBoxLayout()
-        lbl_out = QLabel("Lưu Tại:")
+        lbl_out = QLabel("Lưu tại:")
         lbl_out.setProperty("class", "label-muted")
         lbl_out.setStyleSheet("font-weight: 500;")
 
         default_dir = self.config_mgr.get("default_output_dir", str(Path.home() / "Downloads"))
         self.txt_out_dir = QLineEdit(default_dir)
 
-        btn_browse_out = QPushButton("📁")
+        btn_browse_out = QPushButton("")
+        attach_icon(btn_browse_out, "folder")
         btn_browse_out.setToolTip("Chọn thư mục lưu")
         btn_browse_out.setProperty("class", "btn-secondary")
         btn_browse_out.clicked.connect(self._browse_output_dir)
 
-        self.btn_submit = QPushButton("🚀 Thêm Vào Hàng Đợi (0 tác vụ)")
+        self.btn_submit = QPushButton("Thêm vào hàng đợi (0 tác vụ)")
         self.btn_submit.setProperty("class", "btn-primary")
-        self.btn_submit.setMinimumHeight(38)
+        self.btn_submit.setMinimumHeight(40)
         self.btn_submit.setCursor(Qt.PointingHandCursor)
         self.btn_submit.clicked.connect(self._submit_to_queue)
 
@@ -364,7 +365,7 @@ class ConverterWidget(QWidget):
 
     def _load_files_into_table(self, file_paths: List[str]):
         self.btn_submit.setEnabled(False)
-        self.btn_submit.setText("⏳ Đang phân tích thông tin file...")
+        self.btn_submit.setText("Đang phân tích thông tin file...")
 
         self.probe_worker = MediaProbeWorker(file_paths)
         self.probe_worker.probe_finished.connect(self._on_probe_finished)
@@ -389,7 +390,7 @@ class ConverterWidget(QWidget):
             self.table_files.setItem(row, 4, QTableWidgetItem(info.get("video_codec") or info.get("audio_codec", "N/A")))
 
         self.btn_submit.setEnabled(len(results) > 0)
-        self.btn_submit.setText(f"🚀 Thêm Vào Hàng Đợi ({len(results)} tác vụ)")
+        self.btn_submit.setText(f"Thêm Vào Hàng Đợi ({len(results)} tác vụ)")
         if len(results) > 0:
             self.table_stack.setCurrentIndex(1)
         else:
@@ -400,7 +401,7 @@ class ConverterWidget(QWidget):
         self.selected_files_info.clear()
         self.table_files.setRowCount(0)
         self.table_stack.setCurrentIndex(0)
-        self.btn_submit.setText("🚀 Thêm Vào Hàng Đợi (0 tác vụ)")
+        self.btn_submit.setText("Thêm Vào Hàng Đợi (0 tác vụ)")
         self._update_estimated_size()
 
     def _on_format_changed(self):
@@ -451,7 +452,7 @@ class ConverterWidget(QWidget):
 
     def _update_estimated_size(self):
         if not self.selected_files_info:
-            self.lbl_estimate.setText("📊 Ước tính dung lượng: Chưa có file nào được chọn.")
+            self.lbl_estimate.setText("Ước tính dung lượng: Chưa có file nào được chọn.")
             return
 
         total_orig_bytes = sum(f.get("filesize", 0) for f in self.selected_files_info)
@@ -496,7 +497,7 @@ class ConverterWidget(QWidget):
             pct = int((1.0 - (est_total / total_orig_bytes)) * 100)
             reduction = f" (Giảm ~{pct}% dung lượng)"
 
-        self.lbl_estimate.setText(f"📊 Dung lượng gốc: {format_bytes(total_orig_bytes)} ➔ Ước tính sau xử lý: ~{format_bytes(est_total)}{reduction}")
+        self.lbl_estimate.setText(f"Dung lượng gốc: {format_bytes(total_orig_bytes)} → Ước tính sau xử lý: ~{format_bytes(est_total)}{reduction}")
 
     def _browse_output_dir(self):
         folder = QFileDialog.getExistingDirectory(self, "Chọn Thư Mục Xuất", self.txt_out_dir.text())
@@ -540,7 +541,7 @@ class ConverterWidget(QWidget):
 
             job = Job(
                 module_id="converter",
-                name=f"Convert: {info['filename']} ➔ {target_fmt.upper()}",
+                name=f"Convert: {info['filename']} → {target_fmt.upper()}",
                 output_path=out_file_path,
                 params={
                     "input_path": input_path,

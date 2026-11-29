@@ -27,11 +27,11 @@ class DownloaderModule(BaseModule):
 
     @property
     def display_name(self) -> str:
-        return "Trình Tải Video"
+        return "Tải video"
 
     @property
     def icon(self) -> str:
-        return "📥"
+        return ""
 
     @property
     def description(self) -> str:
@@ -50,8 +50,10 @@ class DownloaderModule(BaseModule):
             return False, f"Thư mục lưu không tồn tại: {output_dir}"
 
         # Tiền kiểm tra dung lượng ổ đĩa tối thiểu 2GB
-        if not check_disk_space(output_dir, min_free_gb=2.0):
-            return False, "Ổ đĩa lưu không đủ dung lượng trống (yêu cầu tối thiểu 2GB để tải và xử lý video)."
+        has_space, free_bytes, _ = check_disk_space(output_dir, min_free_gb=2.0)
+        if not has_space:
+            avail_mb = free_bytes // (1024 * 1024)
+            return False, f"Ổ đĩa lưu không đủ dung lượng trống ({avail_mb} MB khả dụng, yêu cầu tối thiểu 2 GB để tải video)."
 
         return True, ""
 
@@ -77,13 +79,17 @@ class DownloaderModule(BaseModule):
         is_playlist = p.get("is_playlist", False)
         limit_rate = p.get("limit_rate", "")
         proxy = p.get("proxy", "")
+        cookies_browser = p.get("cookies_browser", "")
+        cookies_file = p.get("cookies_file", "")
         title = p.get("title", "Video")
 
         log_callback(f"Bắt đầu tải link: {url}")
 
         # Tiền kiểm tra dung lượng ổ đĩa trước khi khởi động tải
-        if not check_disk_space(output_dir, min_free_gb=2.0):
-            err_msg = "Ổ đĩa lưu không đủ dung lượng trống (yêu cầu tối thiểu 2GB để tải và xử lý video)."
+        has_space, free_bytes, _ = check_disk_space(output_dir, min_free_gb=2.0)
+        if not has_space:
+            avail_mb = free_bytes // (1024 * 1024)
+            err_msg = f"Ổ đĩa lưu không đủ dung lượng trống ({avail_mb} MB khả dụng, yêu cầu tối thiểu 2 GB)."
             log_callback(f"[ERROR] {err_msg}")
             return False, "", err_msg
 
@@ -97,7 +103,9 @@ class DownloaderModule(BaseModule):
             download_subs=download_subs,
             is_playlist=is_playlist,
             limit_rate=limit_rate,
-            proxy=proxy
+            proxy=proxy,
+            cookies_browser=cookies_browser,
+            cookies_file=cookies_file
         )
 
         runner = YtDlpRunner(cmd_args=cli_args, output_dir=output_dir)
@@ -115,6 +123,7 @@ class DownloaderModule(BaseModule):
                 HistoryDB.get_instance().record_downloaded_url(url=url, title=title)
             except Exception:
                 pass
-            return True, output_dir, ""
+            # Trả về file thật để nút "Mở thư mục" trong hàng đợi hoạt động đúng
+            return True, runner.final_file or output_dir, ""
         else:
             return False, "", message
